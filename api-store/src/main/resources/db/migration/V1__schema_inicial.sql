@@ -36,6 +36,7 @@ create table refresh_token (
     expira_em timestamp with time zone not null,
     revogado_em timestamp with time zone,
     criado_em timestamp with time zone not null,
+    atualizado_em timestamp with time zone not null,
     constraint uk_refresh_token_hash unique (token_hash),
     constraint fk_refresh_token_usuario foreign key (usuario_id) references usuario (id) on delete cascade
 );
@@ -66,7 +67,7 @@ create table endereco_cliente (
     complemento varchar(80),
     bairro varchar(80) not null,
     cidade varchar(80) not null,
-    uf char(2) not null,
+    uf varchar(2) not null,
     padrao boolean not null default false,
     criado_em timestamp with time zone not null,
     atualizado_em timestamp with time zone not null,
@@ -140,6 +141,7 @@ create table catalogo_arquivo (
     mime varchar(100) not null,
     tamanho bigint not null,
     criado_em timestamp with time zone not null,
+    atualizado_em timestamp with time zone not null,
     constraint fk_catalogo_arquivo_catalogo foreign key (catalogo_id) references catalogo (id) on delete cascade
 );
 
@@ -152,6 +154,7 @@ create table catalogo_link (
     ativo boolean not null default true,
     criado_em timestamp with time zone not null,
     revogado_em timestamp with time zone,
+    atualizado_em timestamp with time zone not null,
     constraint uk_catalogo_link_token unique (token_hash),
     constraint fk_catalogo_link_catalogo foreign key (catalogo_id) references catalogo (id) on delete cascade
 );
@@ -165,6 +168,7 @@ create table cliente_sessao (
     expira_em timestamp with time zone not null,
     criado_em timestamp with time zone not null,
     ultimo_uso_em timestamp with time zone not null,
+    atualizado_em timestamp with time zone not null,
     constraint uk_cliente_sessao_token unique (token_hash),
     constraint fk_cliente_sessao_cliente foreign key (cliente_id) references cliente (id) on delete cascade
 );
@@ -214,6 +218,7 @@ create table lead (
     consentimento_texto varchar(500) not null,
     origem varchar(60) not null,
     criado_em timestamp with time zone not null,
+    atualizado_em timestamp with time zone not null,
     constraint fk_lead_loja foreign key (loja_id) references loja (id)
 );
 
@@ -229,6 +234,7 @@ create table auditoria (
     dados_antes text,
     dados_depois text,
     criado_em timestamp with time zone not null,
+    atualizado_em timestamp with time zone not null,
     constraint fk_auditoria_loja foreign key (loja_id) references loja (id),
     constraint fk_auditoria_usuario foreign key (usuario_id) references usuario (id)
 );
