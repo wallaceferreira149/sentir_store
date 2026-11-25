@@ -1,3 +1,43 @@
 spring:
   application:
     name: api-store
+  profiles:
+    default: dev
+  jpa:
+    open-in-view: false
+    hibernate:
+      ddl-auto: validate
+    properties:
+      hibernate:
+        jdbc:
+          time_zone: UTC
+  flyway:
+    enabled: true
+    locations: classpath:db/migration
+  servlet:
+    multipart:
+      max-file-size: 20MB
+      max-request-size: 25MB
+  jackson:
+    default-property-inclusion: non_null
+
+server:
+  port: 8080
+
+app:
+  jwt:
+    secret: ${APP_JWT_SECRET:dev-apenas-nao-use-em-producao-renata-store-2026}
+    access-ttl: PT8H
+    refresh-ttl: P7D
+  armazenamento:
+    tipo: local
+    diretorio: ${APP_ARMAZENAMENTO_DIR:.dados/arquivos}
+  admin:
+    email: ${APP_ADMIN_EMAIL:admin@renatastore.local}
+    senha: ${APP_ADMIN_PASSWORD:admin123456}
+  seguranca:
+    tentativas-login: 5
+    janela-tentativas: PT15M
+    bloqueio: PT15M
+  cors:
+    origens: ${APP_CORS_ORIGENS:http://localhost:5173}

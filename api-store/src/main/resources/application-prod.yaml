@@ -1,0 +1,15 @@
+spring:
+  datasource:
+    url: ${DATABASE_URL:jdbc:postgresql://localhost:5432/renata}
+    username: ${DATABASE_USER:renata}
+    password: ${DATABASE_PASSWORD:}
+  h2:
+    console:
+      enabled: false
+
+app:
+  jwt:
+    secret: ${APP_JWT_SECRET}
+  admin:
+    email: ${APP_ADMIN_EMAIL}
+    senha: ${APP_ADMIN_PASSWORD}
