@@ -1,0 +1,7 @@
+@host = http://localhost:8080
+@baseUrl = {{host}}/api/v1/ops-logs
+
+### Listar
+
+GET http://localhost:8080/api/v1/ops-logs?page=0&size=20
+Accept: application/json
