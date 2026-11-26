@@ -110,7 +110,7 @@ public class CatalogoService {
                     "Não é possível mudar o catálogo de %s para %s.".formatted(atual, novo));
         }
         catalogo.setStatus(novo);
-        if (novo == CatalogoStatus.CANCELADO || novo == CatalogoStatus.FECHADO) {
+        if (novo == CatalogoStatus.CANCELADO) {
             revogarLinksAtivos(catalogo.getId());
         }
         return CatalogoResponse.de(catalogos.save(catalogo));

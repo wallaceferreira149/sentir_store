@@ -38,6 +38,11 @@ public class GlobalExceptionHandler {
         return problema(HttpStatus.LOCKED, "conta-bloqueada", "Conta bloqueada", ex.getMessage());
     }
 
+    @ExceptionHandler(NaoAutenticadoException.class)
+    public ProblemDetail naoAutenticadoSessao(NaoAutenticadoException ex) {
+        return problema(HttpStatus.UNAUTHORIZED, "sessao-invalida", "Sessão inválida", ex.getMessage());
+    }
+
     @ExceptionHandler(BadCredentialsException.class)
     public ProblemDetail credenciaisInvalidas(BadCredentialsException ex) {
         return problema(HttpStatus.UNAUTHORIZED, "credenciais-invalidas", "Credenciais inválidas",
