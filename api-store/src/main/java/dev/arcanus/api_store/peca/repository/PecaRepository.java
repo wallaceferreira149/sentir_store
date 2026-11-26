@@ -16,6 +16,8 @@ public interface PecaRepository extends JpaRepository<Peca, UUID> {
 
     Optional<Peca> findByIdAndCatalogoId(UUID id, UUID catalogoId);
 
+    Optional<Peca> findByIdAndCatalogoLojaId(UUID id, UUID lojaId);
+
     Optional<Peca> findByCatalogoIdAndCodigoIgnoreCaseAndCorIgnoreCaseAndTamanhoIgnoreCase(
             UUID catalogoId, String codigo, String cor, String tamanho);
 }

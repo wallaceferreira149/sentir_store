@@ -27,6 +27,7 @@ public class SecurityConfig {
                         .requestMatchers(
                                 "/api/v1/auth/**",
                                 "/api/v1/publico/**",
+                                "/api/v1/arquivos/**",
                                 "/actuator/health",
                                 "/actuator/health/**",
                                 "/h2-console/**",

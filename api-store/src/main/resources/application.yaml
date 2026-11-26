@@ -41,3 +41,5 @@ app:
     bloqueio: PT15M
   cors:
     origens: ${APP_CORS_ORIGENS:http://localhost:5173}
+  site:
+    url: ${APP_SITE_URL:http://localhost:5173}
