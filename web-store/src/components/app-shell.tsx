@@ -1,5 +1,5 @@
 import { Link, Outlet, useNavigate } from '@tanstack/react-router'
-import { LayoutDashboard, LogOut, Shirt, Users } from 'lucide-react'
+import { LayoutDashboard, LogOut, Shirt, UserPlus, Users } from 'lucide-react'
 import { useState } from 'react'
 import { Button } from '@/components/ui/button'
 import { auth } from '@/lib/auth'
@@ -7,8 +7,9 @@ import { sair } from '@/lib/api'
 import { cn } from '@/lib/utils'
 
 const navegacao = [
-  { para: '/', rotulo: 'Painel', icone: LayoutDashboard },
+  { para: '/painel', rotulo: 'Painel', icone: LayoutDashboard },
   { para: '/clientes', rotulo: 'Clientes', icone: Users },
+  { para: '/leads', rotulo: 'Leads', icone: UserPlus },
 ] as const
 
 export function AppShell() {
@@ -26,8 +27,10 @@ export function AppShell() {
     <div className="flex min-h-screen bg-background">
       <aside className="hidden w-64 flex-col border-r border-border bg-card md:flex">
         <div className="flex h-16 items-center gap-2 border-b border-border px-6">
-          <Shirt className="h-5 w-5 text-primary" />
-          <span className="text-base font-semibold tracking-tight">Renata Store</span>
+          <Link to="/painel" className="flex items-center gap-2">
+            <Shirt className="h-5 w-5 text-primary" />
+            <span className="text-base font-semibold tracking-tight">Renata Store</span>
+          </Link>
         </div>
 
         <nav className="flex-1 space-y-1 p-3">
@@ -35,7 +38,7 @@ export function AppShell() {
             <Link
               key={item.para}
               to={item.para}
-              activeOptions={{ exact: item.para === '/' }}
+              activeOptions={{ exact: true }}
               className="flex items-center gap-3 rounded-md px-3 py-2 text-sm font-medium text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
               activeProps={{ className: 'bg-muted text-foreground' }}
             >
@@ -51,6 +54,12 @@ export function AppShell() {
           <p className="mt-1 text-xs uppercase tracking-wide text-muted-foreground">
             {usuario?.papel === 'ADMIN' ? 'Administração' : usuario?.lojaNome}
           </p>
+          <Link
+            to="/"
+            className="mt-3 inline-flex text-xs font-medium text-primary underline-offset-4 hover:underline"
+          >
+            Ver site público
+          </Link>
         </div>
       </aside>
 
@@ -66,7 +75,7 @@ export function AppShell() {
               <Link
                 key={item.para}
                 to={item.para}
-                activeOptions={{ exact: item.para === '/' }}
+                activeOptions={{ exact: true }}
                 className="rounded-md px-3 py-2 text-sm text-muted-foreground"
                 activeProps={{ className: cn('bg-muted text-foreground') }}
               >
