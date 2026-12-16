@@ -30,7 +30,7 @@ export function LoginPage() {
     setErro(null)
     try {
       await login(dados.email, dados.senha)
-      await navigate({ to: '/' })
+      await navigate({ to: '/painel' })
     } catch (falha) {
       if (falha instanceof ApiError) {
         setErro(falha.status === 423 ? falha.message : 'E-mail ou senha incorretos.')

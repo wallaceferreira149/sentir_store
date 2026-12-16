@@ -4,10 +4,25 @@ import { LoginPage } from '@/features/auth/login-page'
 import { ClientesPage } from '@/features/clientes/clientes-page'
 import { NovoClientePage } from '@/features/clientes/novo-cliente-page'
 import { DashboardPage } from '@/features/dashboard/dashboard-page'
+import { LandingPage } from '@/features/landing/landing-page'
+import { PrivacidadePage } from '@/features/landing/privacidade-page'
+import { LeadsPage } from '@/features/leads/leads-page'
 import { auth } from '@/lib/auth'
 
 const raiz = createRootRoute({
   component: () => <Outlet />,
+})
+
+const rotaLanding = createRoute({
+  getParentRoute: () => raiz,
+  path: '/',
+  component: LandingPage,
+})
+
+const rotaPrivacidade = createRoute({
+  getParentRoute: () => raiz,
+  path: '/privacidade',
+  component: PrivacidadePage,
 })
 
 const rotaLogin = createRoute({
@@ -15,7 +30,7 @@ const rotaLogin = createRoute({
   path: '/login',
   beforeLoad: () => {
     if (auth.autenticado()) {
-      throw redirect({ to: '/' })
+      throw redirect({ to: '/painel' })
     }
   },
   component: LoginPage,
@@ -34,7 +49,7 @@ const rotaAutenticada = createRoute({
 
 const rotaPainel = createRoute({
   getParentRoute: () => rotaAutenticada,
-  path: '/',
+  path: '/painel',
   component: DashboardPage,
 })
 
@@ -50,9 +65,17 @@ const rotaNovoCliente = createRoute({
   component: NovoClientePage,
 })
 
+const rotaLeads = createRoute({
+  getParentRoute: () => rotaAutenticada,
+  path: '/leads',
+  component: LeadsPage,
+})
+
 const arvore = raiz.addChildren([
+  rotaLanding,
+  rotaPrivacidade,
   rotaLogin,
-  rotaAutenticada.addChildren([rotaPainel, rotaClientes, rotaNovoCliente]),
+  rotaAutenticada.addChildren([rotaPainel, rotaClientes, rotaNovoCliente, rotaLeads]),
 ])
 
 export const router = createRouter({
