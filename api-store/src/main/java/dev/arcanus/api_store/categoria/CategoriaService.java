@@ -4,8 +4,8 @@ import dev.arcanus.api_store.categoria.dto.CategoriaRequest;
 import dev.arcanus.api_store.categoria.dto.CategoriaResponse;
 import dev.arcanus.api_store.categoria.entity.Categoria;
 import dev.arcanus.api_store.categoria.repository.CategoriaRepository;
-import dev.arcanus.api_store.comum.RecursoNaoEncontradoException;
-import dev.arcanus.api_store.comum.RegraNegocioException;
+import dev.arcanus.api_store.domain.exceptions.ResourceNotFoundCustomException;
+import dev.arcanus.api_store.domain.exceptions.RegraNegocioException;
 import dev.arcanus.api_store.loja.LojaService;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -80,6 +80,6 @@ public class CategoriaService {
 
     public Categoria obrigatoria(UUID lojaId, UUID id) {
         return categorias.findByIdAndLojaId(id, lojaId)
-                .orElseThrow(() -> new RecursoNaoEncontradoException("Categoria", id));
+                .orElseThrow(() -> new ResourceNotFoundCustomException("Categoria", id));
     }
 }

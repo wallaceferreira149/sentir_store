@@ -1,6 +1,6 @@
 package dev.arcanus.api_store.cliente;
 
-import dev.arcanus.api_store.comum.RegraNegocioException;
+import dev.arcanus.api_store.domain.exceptions.RegraNegocioException;
 
 import java.util.Set;
 

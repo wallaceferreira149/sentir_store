@@ -1,7 +1,7 @@
 package dev.arcanus.api_store.fabricante;
 
-import dev.arcanus.api_store.comum.RecursoNaoEncontradoException;
-import dev.arcanus.api_store.comum.RegraNegocioException;
+import dev.arcanus.api_store.domain.exceptions.ResourceNotFoundCustomException;
+import dev.arcanus.api_store.domain.exceptions.RegraNegocioException;
 import dev.arcanus.api_store.fabricante.dto.FabricanteRequest;
 import dev.arcanus.api_store.fabricante.dto.FabricanteResponse;
 import dev.arcanus.api_store.fabricante.dto.RepresentanteRequest;
@@ -82,7 +82,7 @@ public class FabricanteService {
                                                         RepresentanteRequest request) {
         obrigatorio(lojaId, fabricanteId);
         Representante representante = representantes.findByIdAndLojaId(representanteId, lojaId)
-                .orElseThrow(() -> new RecursoNaoEncontradoException("Representante", representanteId));
+                .orElseThrow(() -> new ResourceNotFoundCustomException("Representante", representanteId));
         representante.setNome(request.nome().trim());
         representante.setTelefone(request.telefone());
         return RepresentanteResponse.de(representantes.save(representante));
@@ -92,13 +92,13 @@ public class FabricanteService {
     public void removerRepresentante(UUID lojaId, UUID fabricanteId, UUID representanteId) {
         obrigatorio(lojaId, fabricanteId);
         Representante representante = representantes.findByIdAndLojaId(representanteId, lojaId)
-                .orElseThrow(() -> new RecursoNaoEncontradoException("Representante", representanteId));
+                .orElseThrow(() -> new ResourceNotFoundCustomException("Representante", representanteId));
         representantes.delete(representante);
     }
 
     public Fabricante obrigatorio(UUID lojaId, UUID id) {
         return fabricantes.findByIdAndLojaId(id, lojaId)
-                .orElseThrow(() -> new RecursoNaoEncontradoException("Fabricante", id));
+                .orElseThrow(() -> new ResourceNotFoundCustomException("Fabricante", id));
     }
 
     private void aplicar(Fabricante fabricante, FabricanteRequest request) {

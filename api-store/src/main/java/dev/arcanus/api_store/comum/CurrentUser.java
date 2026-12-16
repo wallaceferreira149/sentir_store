@@ -1,5 +1,6 @@
 package dev.arcanus.api_store.comum;
 
+import dev.arcanus.api_store.domain.exceptions.RegraNegocioException;
 import dev.arcanus.api_store.usuario.entity.Papel;
 
 import java.util.UUID;

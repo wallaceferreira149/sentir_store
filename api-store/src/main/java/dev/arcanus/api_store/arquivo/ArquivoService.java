@@ -6,8 +6,8 @@ import dev.arcanus.api_store.catalogo.entity.Catalogo;
 import dev.arcanus.api_store.catalogo.entity.CatalogoArquivo;
 import dev.arcanus.api_store.catalogo.entity.TipoArquivo;
 import dev.arcanus.api_store.catalogo.repository.CatalogoArquivoRepository;
-import dev.arcanus.api_store.comum.RecursoNaoEncontradoException;
-import dev.arcanus.api_store.comum.RegraNegocioException;
+import dev.arcanus.api_store.domain.exceptions.ResourceNotFoundCustomException;
+import dev.arcanus.api_store.domain.exceptions.RegraNegocioException;
 import dev.arcanus.api_store.peca.PecaService;
 import dev.arcanus.api_store.peca.dto.PecaResponse;
 import org.springframework.stereotype.Service;
@@ -68,7 +68,7 @@ public class ArquivoService {
     public void remover(UUID lojaId, UUID catalogoId, UUID arquivoId) {
         catalogos.obrigatorio(lojaId, catalogoId);
         CatalogoArquivo registro = arquivos.findByIdAndCatalogoId(arquivoId, catalogoId)
-                .orElseThrow(() -> new RecursoNaoEncontradoException("Arquivo", arquivoId));
+                .orElseThrow(() -> new ResourceNotFoundCustomException("Arquivo", arquivoId));
         arquivos.delete(registro);
         armazenamento.excluir(registro.getChaveArmazenamento());
     }

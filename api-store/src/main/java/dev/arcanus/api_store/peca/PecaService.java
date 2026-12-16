@@ -6,13 +6,12 @@ import dev.arcanus.api_store.catalogo.entity.Catalogo;
 import dev.arcanus.api_store.catalogo.entity.CatalogoStatus;
 import dev.arcanus.api_store.categoria.CategoriaService;
 import dev.arcanus.api_store.categoria.entity.Categoria;
-import dev.arcanus.api_store.comum.RecursoNaoEncontradoException;
-import dev.arcanus.api_store.comum.RegraNegocioException;
+import dev.arcanus.api_store.domain.exceptions.ResourceNotFoundCustomException;
+import dev.arcanus.api_store.domain.exceptions.RegraNegocioException;
 import dev.arcanus.api_store.peca.dto.PecaRequest;
 import dev.arcanus.api_store.peca.dto.PecaResponse;
 import dev.arcanus.api_store.peca.entity.Peca;
 import dev.arcanus.api_store.peca.repository.PecaRepository;
-import dev.arcanus.api_store.usuario.entity.Usuario;
 import dev.arcanus.api_store.usuario.repository.UsuarioRepository;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
@@ -112,7 +111,7 @@ public class PecaService {
 
     public Peca obrigatoria(UUID lojaId, UUID pecaId) {
         return pecas.findByIdAndCatalogoLojaId(pecaId, lojaId)
-                .orElseThrow(() -> new RecursoNaoEncontradoException("Peça", pecaId));
+                .orElseThrow(() -> new ResourceNotFoundCustomException("Peça", pecaId));
     }
 
     public PecaResponse resposta(Peca peca) {

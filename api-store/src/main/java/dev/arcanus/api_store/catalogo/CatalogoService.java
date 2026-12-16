@@ -9,8 +9,8 @@ import dev.arcanus.api_store.catalogo.entity.CatalogoLink;
 import dev.arcanus.api_store.catalogo.entity.CatalogoStatus;
 import dev.arcanus.api_store.catalogo.repository.CatalogoLinkRepository;
 import dev.arcanus.api_store.catalogo.repository.CatalogoRepository;
-import dev.arcanus.api_store.comum.RecursoNaoEncontradoException;
-import dev.arcanus.api_store.comum.RegraNegocioException;
+import dev.arcanus.api_store.domain.exceptions.ResourceNotFoundCustomException;
+import dev.arcanus.api_store.domain.exceptions.RegraNegocioException;
 import dev.arcanus.api_store.fabricante.FabricanteService;
 import dev.arcanus.api_store.fabricante.entity.Fabricante;
 import dev.arcanus.api_store.loja.LojaService;
@@ -149,7 +149,7 @@ public class CatalogoService {
 
     public Catalogo obrigatorio(UUID lojaId, UUID id) {
         return catalogos.findByIdAndLojaId(id, lojaId)
-                .orElseThrow(() -> new RecursoNaoEncontradoException("Catálogo", id));
+                .orElseThrow(() -> new ResourceNotFoundCustomException("Catálogo", id));
     }
 
     private void revogarLinksAtivos(UUID catalogoId) {

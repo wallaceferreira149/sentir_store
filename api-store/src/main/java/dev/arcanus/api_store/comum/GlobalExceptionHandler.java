@@ -1,5 +1,7 @@
 package dev.arcanus.api_store.comum;
 
+import dev.arcanus.api_store.domain.exceptions.RegraNegocioException;
+import dev.arcanus.api_store.domain.exceptions.ResourceNotFoundCustomException;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ProblemDetail;
@@ -21,8 +23,8 @@ public class GlobalExceptionHandler {
 
     private static final String BASE = "urn:renatastore:erro:";
 
-    @ExceptionHandler(RecursoNaoEncontradoException.class)
-    public ProblemDetail naoEncontrado(RecursoNaoEncontradoException ex) {
+    @ExceptionHandler(ResourceNotFoundCustomException.class)
+    public ProblemDetail naoEncontrado(ResourceNotFoundCustomException ex) {
         return problema(HttpStatus.NOT_FOUND, "nao-encontrado", "Recurso não encontrado", ex.getMessage());
     }
 
@@ -36,6 +38,11 @@ public class GlobalExceptionHandler {
     @ExceptionHandler(ContaBloqueadaException.class)
     public ProblemDetail contaBloqueada(ContaBloqueadaException ex) {
         return problema(HttpStatus.LOCKED, "conta-bloqueada", "Conta bloqueada", ex.getMessage());
+    }
+
+    @ExceptionHandler(MuitasRequisicoesException.class)
+    public ProblemDetail muitasRequisicoes(MuitasRequisicoesException ex) {
+        return problema(HttpStatus.TOO_MANY_REQUESTS, "muitas-requisicoes", "Muitas requisições", ex.getMessage());
     }
 
     @ExceptionHandler(NaoAutenticadoException.class)
@@ -88,6 +95,7 @@ public class GlobalExceptionHandler {
         ProblemDetail pd = ProblemDetail.forStatusAndDetail(status, detalhe);
         pd.setType(URI.create(BASE + codigo));
         pd.setTitle(titulo);
+        pd.setProperty("codigo", codigo);
         return pd;
     }
 }
