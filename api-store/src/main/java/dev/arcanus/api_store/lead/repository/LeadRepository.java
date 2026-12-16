@@ -12,5 +12,8 @@ public interface LeadRepository extends JpaRepository<Lead, UUID> {
 
     Page<Lead> findByLojaIdOrderByCriadoEmDesc(UUID lojaId, Pageable pageable);
 
+    Page<Lead> findByLojaIdAndNomeContainingIgnoreCaseOrderByCriadoEmDesc(
+            UUID lojaId, String nome, Pageable pageable);
+
     boolean existsByLojaIdAndTelefoneAndCriadoEmAfter(UUID lojaId, String telefone, Instant limite);
 }
