@@ -10,10 +10,10 @@ import dev.arcanus.api_store.catalogo.repository.CatalogoArquivoRepository;
 import dev.arcanus.api_store.catalogo.repository.CatalogoLinkRepository;
 import dev.arcanus.api_store.cliente.CodigoAcessoService;
 import dev.arcanus.api_store.cliente.Telefone;
-import dev.arcanus.api_store.cliente.entity.Cliente;
+import dev.arcanus.api_store.modules.store.entities.Cliente;
 import dev.arcanus.api_store.cliente.repository.ClienteRepository;
 import dev.arcanus.api_store.comum.Preco;
-import dev.arcanus.api_store.comum.RecursoNaoEncontradoException;
+import dev.arcanus.api_store.domain.exceptions.ResourceNotFoundCustomException;
 import dev.arcanus.api_store.peca.entity.Peca;
 import dev.arcanus.api_store.peca.repository.PecaRepository;
 import dev.arcanus.api_store.publico.dto.ArquivoPublicoResponse;
@@ -127,13 +127,13 @@ public class PublicoService {
 
     private Catalogo catalogoDoLink(String token) {
         if (token == null || token.isBlank()) {
-            throw new RecursoNaoEncontradoException("Link do catálogo não encontrado.");
+            throw new ResourceNotFoundCustomException("Link do catálogo não encontrado.");
         }
         CatalogoLink link = links.findByTokenHashAndAtivoTrue(tokens.hash(token))
-                .orElseThrow(() -> new RecursoNaoEncontradoException("Link do catálogo não encontrado."));
+                .orElseThrow(() -> new ResourceNotFoundCustomException("Link do catálogo não encontrado."));
         Catalogo catalogo = link.getCatalogo();
         if (catalogo.getStatus() == CatalogoStatus.CANCELADO) {
-            throw new RecursoNaoEncontradoException("Link do catálogo não encontrado.");
+            throw new ResourceNotFoundCustomException("Link do catálogo não encontrado.");
         }
         return catalogo;
     }

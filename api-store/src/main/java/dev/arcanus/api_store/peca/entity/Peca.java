@@ -2,7 +2,6 @@ package dev.arcanus.api_store.peca.entity;
 
 import dev.arcanus.api_store.catalogo.entity.Catalogo;
 import dev.arcanus.api_store.categoria.entity.Categoria;
-import dev.arcanus.api_store.comum.BaseEntity;
 import dev.arcanus.api_store.usuario.entity.Usuario;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;

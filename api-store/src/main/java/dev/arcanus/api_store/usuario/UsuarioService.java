@@ -1,9 +1,9 @@
 package dev.arcanus.api_store.usuario;
 
-import dev.arcanus.api_store.comum.RecursoNaoEncontradoException;
-import dev.arcanus.api_store.comum.RegraNegocioException;
+import dev.arcanus.api_store.domain.exceptions.ResourceNotFoundCustomException;
+import dev.arcanus.api_store.domain.exceptions.RegraNegocioException;
 import dev.arcanus.api_store.loja.LojaService;
-import dev.arcanus.api_store.loja.entity.Loja;
+import dev.arcanus.api_store.modules.store.entities.Loja;
 import dev.arcanus.api_store.usuario.dto.UsuarioRequest;
 import dev.arcanus.api_store.usuario.dto.UsuarioResponse;
 import dev.arcanus.api_store.usuario.entity.Papel;
@@ -79,7 +79,7 @@ public class UsuarioService {
     }
 
     public Usuario obrigatorio(UUID id) {
-        return usuarios.findById(id).orElseThrow(() -> new RecursoNaoEncontradoException("Usuário", id));
+        return usuarios.findById(id).orElseThrow(() -> new ResourceNotFoundCustomException("Usuário", id));
     }
 
     public UsuarioResponse resposta(Usuario usuario) {

@@ -1,7 +1,6 @@
 package dev.arcanus.api_store.auditoria.entity;
 
-import dev.arcanus.api_store.comum.BaseEntity;
-import dev.arcanus.api_store.loja.entity.Loja;
+import dev.arcanus.api_store.modules.store.entities.Loja;
 import dev.arcanus.api_store.usuario.entity.Usuario;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;

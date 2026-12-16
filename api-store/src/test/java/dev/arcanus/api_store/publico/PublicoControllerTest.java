@@ -2,7 +2,7 @@ package dev.arcanus.api_store.publico;
 
 import com.jayway.jsonpath.JsonPath;
 import dev.arcanus.api_store.auth.TokenService;
-import dev.arcanus.api_store.cliente.entity.Cliente;
+import dev.arcanus.api_store.modules.store.entities.Cliente;
 import dev.arcanus.api_store.cliente.entity.ClienteSessao;
 import dev.arcanus.api_store.cliente.repository.ClienteRepository;
 import dev.arcanus.api_store.cliente.repository.ClienteSessaoRepository;

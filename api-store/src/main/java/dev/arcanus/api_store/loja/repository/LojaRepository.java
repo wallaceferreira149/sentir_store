@@ -1,6 +1,6 @@
 package dev.arcanus.api_store.loja.repository;
 
-import dev.arcanus.api_store.loja.entity.Loja;
+import dev.arcanus.api_store.modules.store.entities.Loja;
 import org.springframework.data.jpa.repository.JpaRepository;
 
 import java.util.Optional;

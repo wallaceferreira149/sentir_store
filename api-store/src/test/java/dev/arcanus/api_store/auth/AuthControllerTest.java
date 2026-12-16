@@ -1,7 +1,7 @@
 package dev.arcanus.api_store.auth;
 
 import com.jayway.jsonpath.JsonPath;
-import dev.arcanus.api_store.loja.entity.Loja;
+import dev.arcanus.api_store.modules.store.entities.Loja;
 import dev.arcanus.api_store.loja.repository.LojaRepository;
 import dev.arcanus.api_store.usuario.entity.Papel;
 import dev.arcanus.api_store.usuario.entity.Usuario;

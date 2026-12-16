@@ -1,6 +1,5 @@
 package dev.arcanus.api_store.usuario.entity;
 
-import dev.arcanus.api_store.comum.BaseEntity;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.FetchType;

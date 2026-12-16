@@ -1,6 +1,6 @@
 package dev.arcanus.api_store.loja.dto;
 
-import dev.arcanus.api_store.loja.entity.Loja;
+import dev.arcanus.api_store.modules.store.entities.Loja;
 
 import java.time.Instant;
 import java.util.UUID;

@@ -1,7 +1,5 @@
 package dev.arcanus.api_store.cliente.dto;
 
-import dev.arcanus.api_store.cliente.entity.Cliente;
-
 import java.time.Instant;
 import java.util.UUID;
 

@@ -1,9 +1,9 @@
 package dev.arcanus.api_store.cliente;
 
 import com.jayway.jsonpath.JsonPath;
-import dev.arcanus.api_store.cliente.entity.Cliente;
+import dev.arcanus.api_store.modules.store.entities.Cliente;
 import dev.arcanus.api_store.cliente.repository.ClienteRepository;
-import dev.arcanus.api_store.loja.entity.Loja;
+import dev.arcanus.api_store.modules.store.entities.Loja;
 import dev.arcanus.api_store.loja.repository.LojaRepository;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;

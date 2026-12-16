@@ -1,6 +1,6 @@
 package dev.arcanus.api_store.cliente.repository;
 
-import dev.arcanus.api_store.cliente.entity.Cliente;
+import dev.arcanus.api_store.modules.store.entities.Cliente;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.JpaRepository;

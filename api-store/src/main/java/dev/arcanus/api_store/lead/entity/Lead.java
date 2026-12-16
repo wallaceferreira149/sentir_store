@@ -1,7 +1,6 @@
 package dev.arcanus.api_store.lead.entity;
 
-import dev.arcanus.api_store.comum.BaseEntity;
-import dev.arcanus.api_store.loja.entity.Loja;
+import dev.arcanus.api_store.modules.store.entities.Loja;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.FetchType;

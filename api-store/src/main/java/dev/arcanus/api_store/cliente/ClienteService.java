@@ -7,14 +7,14 @@ import dev.arcanus.api_store.cliente.dto.ClienteResponse;
 import dev.arcanus.api_store.cliente.dto.CodigoAcessoResponse;
 import dev.arcanus.api_store.cliente.dto.EnderecoRequest;
 import dev.arcanus.api_store.cliente.dto.EnderecoResponse;
-import dev.arcanus.api_store.cliente.entity.Cliente;
+import dev.arcanus.api_store.modules.store.entities.Cliente;
 import dev.arcanus.api_store.cliente.entity.EnderecoCliente;
 import dev.arcanus.api_store.cliente.repository.ClienteRepository;
 import dev.arcanus.api_store.cliente.repository.EnderecoClienteRepository;
-import dev.arcanus.api_store.comum.RecursoNaoEncontradoException;
-import dev.arcanus.api_store.comum.RegraNegocioException;
+import dev.arcanus.api_store.domain.exceptions.ResourceNotFoundCustomException;
+import dev.arcanus.api_store.domain.exceptions.RegraNegocioException;
 import dev.arcanus.api_store.loja.LojaService;
-import dev.arcanus.api_store.loja.entity.Loja;
+import dev.arcanus.api_store.modules.store.entities.Loja;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
@@ -134,7 +134,7 @@ public class ClienteService {
                                               EnderecoRequest request) {
         obrigatoria(lojaId, clienteId);
         EnderecoCliente endereco = enderecos.findByIdAndClienteId(enderecoId, clienteId)
-                .orElseThrow(() -> new RecursoNaoEncontradoException("Endereço", enderecoId));
+                .orElseThrow(() -> new ResourceNotFoundCustomException("Endereço", enderecoId));
 
         endereco.setCep(request.cep().replaceAll("\\D", ""));
         endereco.setLogradouro(request.logradouro().trim());
@@ -155,7 +155,7 @@ public class ClienteService {
     public void removerEndereco(UUID lojaId, UUID clienteId, UUID enderecoId) {
         obrigatoria(lojaId, clienteId);
         EnderecoCliente endereco = enderecos.findByIdAndClienteId(enderecoId, clienteId)
-                .orElseThrow(() -> new RecursoNaoEncontradoException("Endereço", enderecoId));
+                .orElseThrow(() -> new ResourceNotFoundCustomException("Endereço", enderecoId));
         boolean eraPadrao = endereco.isPadrao();
         enderecos.delete(endereco);
         if (eraPadrao) {
@@ -170,7 +170,7 @@ public class ClienteService {
 
     public Cliente obrigatoria(UUID lojaId, UUID id) {
         return clientes.findByIdAndLojaId(id, lojaId)
-                .orElseThrow(() -> new RecursoNaoEncontradoException("Cliente", id));
+                .orElseThrow(() -> new ResourceNotFoundCustomException("Cliente", id));
     }
 
     private EnderecoResponse criarEnderecoInterno(Cliente cliente,

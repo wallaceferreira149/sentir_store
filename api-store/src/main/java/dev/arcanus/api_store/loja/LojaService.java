@@ -1,10 +1,10 @@
 package dev.arcanus.api_store.loja;
 
-import dev.arcanus.api_store.comum.RecursoNaoEncontradoException;
-import dev.arcanus.api_store.comum.RegraNegocioException;
+import dev.arcanus.api_store.domain.exceptions.ResourceNotFoundCustomException;
+import dev.arcanus.api_store.domain.exceptions.RegraNegocioException;
 import dev.arcanus.api_store.loja.dto.LojaRequest;
 import dev.arcanus.api_store.loja.dto.LojaResponse;
-import dev.arcanus.api_store.loja.entity.Loja;
+import dev.arcanus.api_store.modules.store.entities.Loja;
 import dev.arcanus.api_store.loja.repository.LojaRepository;
 import org.springframework.data.domain.Sort;
 import org.springframework.stereotype.Service;
@@ -47,7 +47,7 @@ public class LojaService {
     }
 
     public Loja obrigatoria(UUID id) {
-        return lojas.findById(id).orElseThrow(() -> new RecursoNaoEncontradoException("Loja", id));
+        return lojas.findById(id).orElseThrow(() -> new ResourceNotFoundCustomException("Loja", id));
     }
 
     private void aplicar(Loja loja, LojaRequest request) {
