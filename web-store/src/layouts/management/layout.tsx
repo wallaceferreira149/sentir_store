@@ -16,7 +16,7 @@ export function ManagementLayout() {
 				<AppSidebar variant="inset" />
 				<SidebarInset>
 					<SiteHeader />
-					<main className="flex flex-1 flex-col">
+					<main className="flex flex-1 flex-col p-5">
 						<Outlet />
 					</main>
 				</SidebarInset>

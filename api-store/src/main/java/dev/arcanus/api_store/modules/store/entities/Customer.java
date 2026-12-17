@@ -4,10 +4,7 @@ import dev.arcanus.api_store.domain.entities.BaseEntity;
 import dev.arcanus.api_store.domain.exceptions.BusinesStoreException;
 import dev.arcanus.api_store.modules.store.utils.PhoneConverter;
 import dev.arcanus.api_store.modules.store.utils.TextNormalizer;
-import dev.arcanus.api_store.modules.store.value_objects.ChoiceRecord;
-import dev.arcanus.api_store.modules.store.value_objects.Phone;
-import dev.arcanus.api_store.modules.store.value_objects.PixKey;
-import dev.arcanus.api_store.modules.store.value_objects.PreferenceProfile;
+import dev.arcanus.api_store.modules.store.value_objects.*;
 import jakarta.persistence.*;
 
 import java.text.Normalizer;
@@ -27,6 +24,9 @@ public class Customer extends BaseEntity {
 
     @Column(nullable = false, length = 160)
     private String name;
+
+    @Embedded
+    private Email email;
 
     @Convert(converter = PhoneConverter.class)
     @Column(nullable = false, length = 20)
@@ -72,6 +72,7 @@ public class Customer extends BaseEntity {
         return this.store;
     }
     public String getName() { return this.name; }
+    public String getEmail() { return this.email.getEmail(); }
     public String getPhone() { return this.phone.formatted(); }
     public String getAccessCode() { return this.accessCode; }
     public String getPixKey() { return this.pixKey; }
@@ -83,6 +84,10 @@ public class Customer extends BaseEntity {
 
     public void rename(String name) {
         this.name = TextNormalizer.requiredText(name, "Nome", MAX_NAME);
+    }
+
+    public void changeEmail(String email) {
+        this.email = Email.of(email);
     }
 
     public void changePhone(String phone) {

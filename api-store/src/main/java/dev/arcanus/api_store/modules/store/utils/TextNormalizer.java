@@ -3,8 +3,12 @@ package dev.arcanus.api_store.modules.store.utils;
 import dev.arcanus.api_store.domain.exceptions.BusinesStoreException;
 
 import java.util.Locale;
+import java.util.regex.Pattern;
 
 public final class TextNormalizer {
+
+    private static final Pattern EMAIL = Pattern.compile(
+            "^[a-z0-9.!#$%&'*+/=?^_`{|}~-]+@[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?(?:\\.[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?)+$");
 
     private TextNormalizer() {}
 
