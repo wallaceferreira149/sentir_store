@@ -9,50 +9,117 @@
 // Additionally, you should also exclude this file from your linter and/or formatter to prevent it from being checked or modified.
 
 import { Route as rootRouteImport } from './routes/__root'
-import { Route as IndexRouteImport } from './routes/index'
+import { Route as ManageRouteImport } from './routes/_manage'
+import { Route as ManageCustomersRouteImport } from './routes/_manage/customers'
+import { Route as ManageDashboardRouteImport } from './routes/_manage/dashboard'
+import { Route as ManageExampleRouteImport } from './routes/_manage/example'
 
-const IndexRoute = IndexRouteImport.update({
-  id: '/',
-  path: '/',
+const ManageRoute = ManageRouteImport.update({
+  id: '/_manage',
   getParentRoute: () => rootRouteImport,
+} as any)
+const ManageCustomersRoute = ManageCustomersRouteImport.update({
+  id: '/customers',
+  path: '/customers',
+  getParentRoute: () => ManageRoute,
+} as any)
+const ManageDashboardRoute = ManageDashboardRouteImport.update({
+  id: '/dashboard',
+  path: '/dashboard',
+  getParentRoute: () => ManageRoute,
+} as any)
+const ManageExampleRoute = ManageExampleRouteImport.update({
+  id: '/example',
+  path: '/example',
+  getParentRoute: () => ManageRoute,
 } as any)
 
 export interface FileRoutesByFullPath {
-  '/': typeof IndexRoute
+  '/': typeof ManageRouteWithChildren
+  '/customers': typeof ManageCustomersRoute
+  '/dashboard': typeof ManageDashboardRoute
+  '/example': typeof ManageExampleRoute
 }
 export interface FileRoutesByTo {
-  '/': typeof IndexRoute
+  '/': typeof ManageRouteWithChildren
+  '/customers': typeof ManageCustomersRoute
+  '/dashboard': typeof ManageDashboardRoute
+  '/example': typeof ManageExampleRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
-  '/': typeof IndexRoute
+  '/_manage': typeof ManageRouteWithChildren
+  '/_manage/customers': typeof ManageCustomersRoute
+  '/_manage/dashboard': typeof ManageDashboardRoute
+  '/_manage/example': typeof ManageExampleRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
-  fullPaths: '/'
+  fullPaths: '/' | '/customers' | '/dashboard' | '/example'
   fileRoutesByTo: FileRoutesByTo
-  to: '/'
-  id: '__root__' | '/'
+  to: '/' | '/customers' | '/dashboard' | '/example'
+  id:
+    | '__root__'
+    | '/_manage'
+    | '/_manage/customers'
+    | '/_manage/dashboard'
+    | '/_manage/example'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
-  IndexRoute: typeof IndexRoute
+  ManageRoute: typeof ManageRouteWithChildren
 }
 
 declare module '@tanstack/react-router' {
   interface FileRoutesByPath {
-    '/': {
-      id: '/'
-      path: '/'
+    '/_manage': {
+      id: '/_manage'
+      path: ''
       fullPath: '/'
-      preLoaderRoute: typeof IndexRouteImport
+      preLoaderRoute: typeof ManageRouteImport
       parentRoute: typeof rootRouteImport
+    }
+    '/_manage/customers': {
+      id: '/_manage/customers'
+      path: '/customers'
+      fullPath: '/customers'
+      preLoaderRoute: typeof ManageCustomersRouteImport
+      parentRoute: typeof ManageRoute
+    }
+    '/_manage/dashboard': {
+      id: '/_manage/dashboard'
+      path: '/dashboard'
+      fullPath: '/dashboard'
+      preLoaderRoute: typeof ManageDashboardRouteImport
+      parentRoute: typeof ManageRoute
+    }
+    '/_manage/example': {
+      id: '/_manage/example'
+      path: '/example'
+      fullPath: '/example'
+      preLoaderRoute: typeof ManageExampleRouteImport
+      parentRoute: typeof ManageRoute
     }
   }
 }
 
+interface ManageRouteChildren {
+  ManageCustomersRoute: typeof ManageCustomersRoute
+  ManageDashboardRoute: typeof ManageDashboardRoute
+  ManageExampleRoute: typeof ManageExampleRoute
+}
+
+const ManageRouteChildren: ManageRouteChildren = {
+  ManageCustomersRoute: ManageCustomersRoute,
+  ManageDashboardRoute: ManageDashboardRoute,
+  ManageExampleRoute: ManageExampleRoute,
+}
+
+const ManageRouteWithChildren =
+  ManageRoute._addFileChildren(ManageRouteChildren)
+
 const rootRouteChildren: RootRouteChildren = {
-  IndexRoute: IndexRoute,
+  ManageRoute: ManageRouteWithChildren,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)
