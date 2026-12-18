@@ -72,7 +72,7 @@ public class Customer extends BaseEntity {
         return this.store;
     }
     public String getName() { return this.name; }
-    public String getEmail() { return this.email.getEmail(); }
+    public String getEmail() { return this.email.toString(); }
     public String getPhone() { return this.phone.formatted(); }
     public String getAccessCode() { return this.accessCode; }
     public String getPixKey() { return this.pixKey; }
