@@ -43,6 +43,4 @@ public class CustomerAddress extends BaseEntity {
         return customer.equals(other);
     }
 
-
-
 }
