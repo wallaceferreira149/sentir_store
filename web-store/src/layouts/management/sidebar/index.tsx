@@ -46,7 +46,7 @@ const data = {
 		},
 		{
 			title: "Pedidos de clientes",
-			url: "#",
+			url: "/customer-orders",
 			icon: <ListIcon />,
 		},
 		{

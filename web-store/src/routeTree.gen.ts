@@ -10,6 +10,7 @@
 
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as ManageRouteImport } from './routes/_manage'
+import { Route as ManageCustomerOrdersRouteImport } from './routes/_manage/customer-orders'
 import { Route as ManageCustomersRouteImport } from './routes/_manage/customers'
 import { Route as ManageDashboardRouteImport } from './routes/_manage/dashboard'
 import { Route as ManageExampleRouteImport } from './routes/_manage/example'
@@ -17,6 +18,11 @@ import { Route as ManageExampleRouteImport } from './routes/_manage/example'
 const ManageRoute = ManageRouteImport.update({
   id: '/_manage',
   getParentRoute: () => rootRouteImport,
+} as any)
+const ManageCustomerOrdersRoute = ManageCustomerOrdersRouteImport.update({
+  id: '/customer-orders',
+  path: '/customer-orders',
+  getParentRoute: () => ManageRoute,
 } as any)
 const ManageCustomersRoute = ManageCustomersRouteImport.update({
   id: '/customers',
@@ -36,12 +42,14 @@ const ManageExampleRoute = ManageExampleRouteImport.update({
 
 export interface FileRoutesByFullPath {
   '/': typeof ManageRouteWithChildren
+  '/customer-orders': typeof ManageCustomerOrdersRoute
   '/customers': typeof ManageCustomersRoute
   '/dashboard': typeof ManageDashboardRoute
   '/example': typeof ManageExampleRoute
 }
 export interface FileRoutesByTo {
   '/': typeof ManageRouteWithChildren
+  '/customer-orders': typeof ManageCustomerOrdersRoute
   '/customers': typeof ManageCustomersRoute
   '/dashboard': typeof ManageDashboardRoute
   '/example': typeof ManageExampleRoute
@@ -49,18 +57,20 @@ export interface FileRoutesByTo {
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/_manage': typeof ManageRouteWithChildren
+  '/_manage/customer-orders': typeof ManageCustomerOrdersRoute
   '/_manage/customers': typeof ManageCustomersRoute
   '/_manage/dashboard': typeof ManageDashboardRoute
   '/_manage/example': typeof ManageExampleRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
-  fullPaths: '/' | '/customers' | '/dashboard' | '/example'
+  fullPaths: '/' | '/customer-orders' | '/customers' | '/dashboard' | '/example'
   fileRoutesByTo: FileRoutesByTo
-  to: '/' | '/customers' | '/dashboard' | '/example'
+  to: '/' | '/customer-orders' | '/customers' | '/dashboard' | '/example'
   id:
     | '__root__'
     | '/_manage'
+    | '/_manage/customer-orders'
     | '/_manage/customers'
     | '/_manage/dashboard'
     | '/_manage/example'
@@ -78,6 +88,13 @@ declare module '@tanstack/react-router' {
       fullPath: '/'
       preLoaderRoute: typeof ManageRouteImport
       parentRoute: typeof rootRouteImport
+    }
+    '/_manage/customer-orders': {
+      id: '/_manage/customer-orders'
+      path: '/customer-orders'
+      fullPath: '/customer-orders'
+      preLoaderRoute: typeof ManageCustomerOrdersRouteImport
+      parentRoute: typeof ManageRoute
     }
     '/_manage/customers': {
       id: '/_manage/customers'
@@ -104,12 +121,14 @@ declare module '@tanstack/react-router' {
 }
 
 interface ManageRouteChildren {
+  ManageCustomerOrdersRoute: typeof ManageCustomerOrdersRoute
   ManageCustomersRoute: typeof ManageCustomersRoute
   ManageDashboardRoute: typeof ManageDashboardRoute
   ManageExampleRoute: typeof ManageExampleRoute
 }
 
 const ManageRouteChildren: ManageRouteChildren = {
+  ManageCustomerOrdersRoute: ManageCustomerOrdersRoute,
   ManageCustomersRoute: ManageCustomersRoute,
   ManageDashboardRoute: ManageDashboardRoute,
   ManageExampleRoute: ManageExampleRoute,
