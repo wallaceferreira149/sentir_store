@@ -1,0 +1,114 @@
+package dev.arcanus.api_store.modules.store.value_objects;
+
+import dev.arcanus.api_store.domain.exceptions.BusinesStoreException;
+import jakarta.persistence.Column;
+import jakarta.persistence.Embeddable;
+
+import java.math.BigDecimal;
+import java.math.RoundingMode;
+import java.text.NumberFormat;
+import java.util.Locale;
+
+@Embeddable
+public class Money {
+
+    @Column(nullable = false)
+    private long cents;
+
+    protected Money() {}
+
+    private Money(long cents) {
+        if (cents < 0) {
+            throw new BusinesStoreException("Valor deve ser positivo");
+        }
+        this.cents = cents;
+    }
+
+    public static Money zero() { return new Money(0L); }
+
+    public static Money ofCents(long cents) { return new Money(cents); }
+
+    public static Money of(BigDecimal reais) {
+        if (reais == null ) {
+            throw new BusinesStoreException("O valor é obrigatório");
+        }
+        try {
+            return new Money(reais.movePointRight(2).longValueExact());
+        } catch (ArithmeticException e) {
+            throw new BusinesStoreException("Valor inválido: utilize no máximo 2 casas decimais");
+        }
+    }
+
+    public Money add(Money other) {
+        try {
+            return new Money(Math.addExact(this.cents, other.cents));
+        } catch (ArithmeticException e) {
+            throw new BusinesStoreException("O valor monetário excede o limite permitido");
+        }
+    }
+
+    public Money subtract(Money other) {
+        if (other.cents > this.cents) {
+            throw new BusinesStoreException("O resultado da subtração não pode ser negativo");
+        }
+        return new Money(this.cents - other.cents);
+    }
+
+    public Money multiply(int factor) {
+        if (factor < 0 ) {
+            throw new BusinesStoreException("O fator de multiplicação não pode ser negativo");
+        }
+        try {
+            return new Money(Math.multiplyExact(this.cents, (long) factor));
+        } catch (ArithmeticException e) {
+            throw new BusinesStoreException("O valor monetário excede o limite permitido");
+        }
+    }
+
+    public Money percentage(BigDecimal percent) {
+        if (percent == null || percent.signum() < 0) {
+            throw new BusinesStoreException("Percentual inválido");
+        }
+        long result = BigDecimal.valueOf(cents)
+                .multiply(percent)
+                .divide(BigDecimal.valueOf(100), 0, RoundingMode.HALF_EVEN)
+                .longValueExact();
+
+        return new Money(result);
+    }
+
+    public boolean isZero() {
+        return this.cents == 0;
+    }
+
+    public boolean isGraterThan(Money other) {
+        return this.cents > other.cents;
+    }
+
+    public long toCents() {
+        return cents;
+    }
+
+    public BigDecimal toReais() {
+        return BigDecimal.valueOf(cents, 2);
+    }
+
+    public String format() {
+        return NumberFormat.getCurrencyInstance(Locale.of("pt", "BR")).format(toReais());
+    }
+
+    @Override
+    public boolean equals(Object o) {
+        return this == o || (o instanceof Money m && cents == m.cents);
+    }
+
+    @Override
+    public int hashCode() {
+        return Long.hashCode(cents);
+    }
+
+    @Override
+    public String toString() {
+        return format();
+    }
+}
