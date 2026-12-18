@@ -3,15 +3,14 @@ package dev.arcanus.api_store.modules.store.entities;
 import dev.arcanus.api_store.domain.entities.BaseEntity;
 import dev.arcanus.api_store.domain.exceptions.BusinesStoreException;
 import dev.arcanus.api_store.modules.store.utils.PhoneConverter;
+import dev.arcanus.api_store.modules.store.value_objects.Address;
 import dev.arcanus.api_store.modules.store.value_objects.Phone;
 import dev.arcanus.api_store.modules.store.value_objects.PixKey;
-import jakarta.persistence.Column;
-import jakarta.persistence.Convert;
-import jakarta.persistence.Entity;
-import jakarta.persistence.Table;
+import jakarta.persistence.*;
 import org.hibernate.validator.constraints.br.CNPJ;
 
 import java.util.Locale;
+import java.util.Objects;
 
 @Entity
 @Table(name = "stores")
@@ -25,8 +24,8 @@ public class Store extends BaseEntity {
     @Column(nullable = false, length = 14, unique = true)
     private String cnpj;
 
-    @Column(length = 255)
-    private String address;
+    @Embedded
+    private Address address;
 
     @Convert(converter = PhoneConverter.class)
     @Column(length = 20)
@@ -37,10 +36,9 @@ public class Store extends BaseEntity {
 
     protected Store(){}
 
-    public Store(String name, String cnpj, String address, String phone, String pixKey) {
+    public Store(String name, String cnpj, String phone, String pixKey) {
         rename(name);
         changeCnpj(cnpj);
-        changeAddress(address);
         changePhone(phone);
         changePixKey(pixKey);
     }
@@ -74,13 +72,12 @@ public class Store extends BaseEntity {
     }
 
     public String getAddress() {
-        return this.address;
+        return this.address.format();
     }
 
-    public void changeAddress(String address) {
-        this.address = (address == null || address.isBlank())
-        ? null
-        : normalizeText(address);
+    public void changeAddress(Address newAddress) {
+        this.address = Objects.requireNonNull(newAddress, "Endereço é obrigatório");
+
     }
 
     public String getPhone() {
