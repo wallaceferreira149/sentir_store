@@ -1,6 +1,6 @@
 package dev.arcanus.api_store.modules.store.value_objects;
 
-import dev.arcanus.api_store.domain.exceptions.BusinesStoreException;
+import dev.arcanus.api_store.domain.exceptions.BusinessStoreException;
 
 import java.util.Locale;
 
@@ -44,12 +44,12 @@ public enum BrazilianState {
 
     public static BrazilianState fromCode(String code) {
         if (code == null || code.isBlank()) {
-            throw new BusinesStoreException("UF é obrigatória");
+            throw new BusinessStoreException("UF é obrigatória");
         }
         try {
             return valueOf(code.strip().toLowerCase(Locale.ROOT));
-        } catch (BusinesStoreException e) {
-            throw new BusinesStoreException("UF inválida: " + code);
+        } catch (BusinessStoreException e) {
+            throw new BusinessStoreException("UF inválida: " + code);
         }
     }
 }

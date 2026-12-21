@@ -1,6 +1,6 @@
 package dev.arcanus.api_store.comum;
 
-import dev.arcanus.api_store.usuario.entity.Papel;
+import dev.arcanus.api_store.modules.auth.value_objects.Role;
 import org.springframework.core.MethodParameter;
 import org.springframework.security.core.Authentication;
 import org.springframework.security.core.GrantedAuthority;
@@ -34,16 +34,16 @@ public class CurrentUserArgumentResolver implements HandlerMethodArgumentResolve
             String loja = jwt.getClaimAsString("loja");
             return new CurrentUser(
                     UUID.fromString(jwt.getSubject()),
-                    Papel.valueOf(jwt.getClaimAsString("papel")),
+                    Role.valueOf(jwt.getClaimAsString("papel")),
                     loja == null || loja.isBlank() ? null : UUID.fromString(loja));
         }
         // Fallback para testes com @WithMockUser.
-        Papel papel = authentication.getAuthorities().stream()
+        Role papel = authentication.getAuthorities().stream()
                 .map(GrantedAuthority::getAuthority)
                 .filter(a -> a.startsWith("ROLE_"))
-                .map(a -> Papel.valueOf(a.substring("ROLE_".length())))
+                .map(a -> Role.valueOf(a.substring("ROLE_".length())))
                 .findFirst()
-                .orElse(Papel.LOJISTA);
+                .orElse(Role.LOJISTA);
         return new CurrentUser(UUID.randomUUID(), papel, null);
     }
 }

@@ -1,6 +1,6 @@
 package dev.arcanus.api_store.auth.dto;
 
-import dev.arcanus.api_store.usuario.entity.Papel;
+import dev.arcanus.api_store.modules.auth.value_objects.Role;
 
 import java.util.UUID;
 
@@ -8,7 +8,7 @@ public record UsuarioResumo(
         UUID id,
         String nome,
         String email,
-        Papel papel,
+        Role papel,
         UUID lojaId,
         String lojaNome) {
 }

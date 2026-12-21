@@ -1,19 +1,16 @@
 package dev.arcanus.api_store.modules.store.entities;
 
-import dev.arcanus.api_store.catalogo.entity.CatalogoStatus;
 import dev.arcanus.api_store.domain.entities.BaseEntity;
-import dev.arcanus.api_store.domain.exceptions.BusinesStoreException;
+import dev.arcanus.api_store.domain.exceptions.BusinessStoreException;
 import dev.arcanus.api_store.modules.store.utils.TextNormalizer;
 import dev.arcanus.api_store.modules.store.value_objects.CatalogDeadlines;
 import dev.arcanus.api_store.modules.store.value_objects.CatalogStatus;
 import dev.arcanus.api_store.modules.store.value_objects.ValidityPeriod;
 import jakarta.persistence.*;
-import org.hibernate.engine.profile.Fetch;
 
 import java.math.BigDecimal;
 import java.math.RoundingMode;
 import java.time.LocalDate;
-import java.time.LocalDateTime;
 import java.util.Objects;
 
 import static dev.arcanus.api_store.modules.store.entities.Manufacturer.DEFAULT_MINIMUM_PIECES;
@@ -38,9 +35,6 @@ public class Catalog extends BaseEntity {
 
     @Embedded
     private ValidityPeriod validity;
-
-    @Column(nullable = false, precision = 5, scale = 2)
-    private BigDecimal comissionPercent;
 
     @Column(nullable = false)
     private int minimumPieces = DEFAULT_MINIMUM_PIECES;
@@ -76,15 +70,10 @@ public class Catalog extends BaseEntity {
         this.validity = Objects.requireNonNull(validity, "A validade é obrigatória");
     }
 
-    public void changeComission(BigDecimal comissionPercent) {
-        requireDraft();
-        this.comissionPercent = normalizeComission(comissionPercent);
-    }
-
     public void changeMinimumPieces(int minimumPieces) {
         requireDraft();
         if (minimumPieces < 1) {
-            throw new BusinesStoreException("O mínimo de peças deve ser maior que 1");
+            throw new BusinessStoreException("O mínimo de peças deve ser maior que 1");
         }
         this.minimumPieces = minimumPieces;
     }
@@ -96,7 +85,7 @@ public class Catalog extends BaseEntity {
 
     public void extendValidity(LocalDate newEnd) {
         if (status != CatalogStatus.PUBLISHED) {
-            throw new BusinesStoreException("Só é possível prorrogar um catálogo publicado");
+            throw new BusinessStoreException("Só é possível prorrogar um catálogo publicado");
         }
         this.validity = validity.extendUntil(newEnd);
     }
@@ -105,14 +94,14 @@ public class Catalog extends BaseEntity {
     public void publish(LocalDate today) {
         requireDraft();
         if (validity.hasEndBefore(today)) {
-            throw new BusinesStoreException("Não é possível publicar um catálogo com a validade encerrada");
+            throw new BusinessStoreException("Não é possível publicar um catálogo com a validade encerrada");
         }
         this.status = CatalogStatus.PUBLISHED;
     }
 
     public void close() {
         if (status != CatalogStatus.PUBLISHED) {
-            throw new BusinesStoreException("Só é possível encerrar um catálogo publicado");
+            throw new BusinessStoreException("Só é possível encerrar um catálogo publicado");
         }
         this.status = CatalogStatus.CLOSED;
     }
@@ -141,19 +130,19 @@ public class Catalog extends BaseEntity {
     public CatalogStatus getStatus() { return status; }
 
     // ---------- INTERNAL RULES -----------
-    private void requireDraft() {
+    public void requireDraft() {
         if (status != CatalogStatus.DRAFT) {
-            throw new BusinesStoreException("Este dado só pode ser alterado enquanto o catálogo estiver em rascunho");
+            throw new BusinessStoreException("Este dado só pode ser alterado enquanto o catálogo estiver em rascunho");
         }
     }
 
     private static BigDecimal normalizeComission(BigDecimal percent) {
         if (percent == null) {
-            throw new BusinesStoreException("A comissão é obrigatória");
+            throw new BusinessStoreException("A comissão é obrigatória");
         }
 
         if (percent.signum() < 0 || percent.compareTo(ONE_HUNDRED) > 0) {
-            throw new BusinesStoreException("A comissão deve estar entre 0 e 100%");
+            throw new BusinessStoreException("A comissão deve estar entre 0 e 100%");
         }
 
         return percent.setScale(2, RoundingMode.HALF_UP);

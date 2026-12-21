@@ -1,13 +1,12 @@
 package dev.arcanus.api_store.modules.store.entities;
 
 import dev.arcanus.api_store.domain.entities.BaseEntity;
-import dev.arcanus.api_store.domain.exceptions.BusinesStoreException;
+import dev.arcanus.api_store.domain.exceptions.BusinessStoreException;
 import dev.arcanus.api_store.modules.store.utils.PhoneConverter;
 import dev.arcanus.api_store.modules.store.utils.TextNormalizer;
 import dev.arcanus.api_store.modules.store.value_objects.*;
 import jakarta.persistence.*;
 
-import java.text.Normalizer;
 import java.time.Instant;
 import java.util.*;
 
@@ -113,16 +112,16 @@ public class Customer extends BaseEntity {
                 : address;
     }
 
-    public void registerChoice(Garment garment) {
-        registerChoice(garment, Instant.now());
+    public void registerChoice(Product product) {
+        registerChoice(product, Instant.now());
     }
 
-    public void registerChoice(Garment garment, Instant chosenAt) {
-        Objects.requireNonNull(garment, "A peça é obrigatória");
-        if (!garment.belongsTo(this.store)) {
-            throw new BusinesStoreException("A peça não pertence à loja desse cliente");
+    public void registerChoice(Product product, Instant chosenAt) {
+        Objects.requireNonNull(product, "A peça é obrigatória");
+        if (!product.belongsTo(this.store)) {
+            throw new BusinessStoreException("A peça não pertence à loja desse cliente");
         }
-        recentChoices.add(ChoiceRecord.from(garment, chosenAt);
+        recentChoices.add(ChoiceRecord.from(product, chosenAt);
         trimHisyory();
     }
 
@@ -134,8 +133,8 @@ public class Customer extends BaseEntity {
         return preferenceProfile().favoriteColors(limit);
     }
 
-    public int affinityFor(Garment garment) {
-        return preferenceProfile().affinityFor(garment);
+    public int affinityFor(Product product) {
+        return preferenceProfile().affinityFor(product);
     }
 
     private void trimHisyory() {
@@ -146,7 +145,9 @@ public class Customer extends BaseEntity {
         }
     }
 
-
+    public boolean belongsTo(Store store) {
+        return this.store.equals(store);
+    }
 
 
 //    public Instant getConsentimentoEm() {

@@ -3,7 +3,7 @@ package dev.arcanus.api_store.auth;
 import com.jayway.jsonpath.JsonPath;
 import dev.arcanus.api_store.modules.store.entities.Loja;
 import dev.arcanus.api_store.loja.repository.LojaRepository;
-import dev.arcanus.api_store.usuario.entity.Papel;
+import dev.arcanus.api_store.modules.auth.value_objects.Role;
 import dev.arcanus.api_store.usuario.entity.Usuario;
 import dev.arcanus.api_store.usuario.repository.UsuarioRepository;
 import org.junit.jupiter.api.Test;
@@ -72,7 +72,7 @@ class AuthControllerTest {
 
     @Test
     void cincoFalhasBloqueiamContaMesmoComSenhaCorreta() throws Exception {
-        criarUsuario("bloqueio@teste.local", "senha-correta-1", Papel.LOJISTA);
+        criarUsuario("bloqueio@teste.local", "senha-correta-1", Role.LOJISTA);
 
         for (int i = 0; i < 5; i++) {
             mvc.perform(post("/api/v1/auth/login")
@@ -130,7 +130,7 @@ class AuthControllerTest {
 
     @Test
     void lojistaRecebe403EmEndpointDeAdminEMesmoAssimAcessaProprioPerfil() throws Exception {
-        criarUsuario("lojista@teste.local", "senha-lojista-1", Papel.LOJISTA);
+        criarUsuario("lojista@teste.local", "senha-lojista-1", Role.LOJISTA);
         String access = accessTokenDoLogin("lojista@teste.local", "senha-lojista-1");
 
         mvc.perform(get("/api/v1/usuarios").header("Authorization", "Bearer " + access))
@@ -159,7 +159,7 @@ class AuthControllerTest {
                 .andExpect(jsonPath("$.lojaId").value(lojaId));
     }
 
-    private void criarUsuario(String email, String senha, Papel papel) {
+    private void criarUsuario(String email, String senha, Role papel) {
         Loja loja = lojas.findFirstByOrderByCriadoEmAsc().orElseThrow();
         Usuario usuario = new Usuario();
         usuario.setLoja(loja);

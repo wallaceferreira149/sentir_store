@@ -1,7 +1,7 @@
 package dev.arcanus.api_store.modules.store.value_objects;
 
-import dev.arcanus.api_store.modules.store.entities.Garment;
-import dev.arcanus.api_store.modules.store.entities.GarmentCategory;
+import dev.arcanus.api_store.modules.store.entities.Product;
+import dev.arcanus.api_store.modules.store.entities.ProductCategory;
 import dev.arcanus.api_store.modules.store.utils.TextNormalizer;
 import jakarta.persistence.*;
 
@@ -13,12 +13,12 @@ public class ChoiceRecord {
 
     @ManyToOne(fetch = FetchType.LAZY, optional = false)
     @JoinColumn(name = "category_id", nullable = false)
-    private GarmentCategory category;
+    private ProductCategory category;
 
-    @Column(name = "garment_size", nullable = false, length =  Garment.SIZE_MAX)
+    @Column(name = "garment_size", nullable = false, length =  Product.SIZE_MAX)
     private String size;
 
-    @Column(name = "garment_color", length =  Garment.COLOR_MAX)
+    @Column(name = "garment_color", length =  Product.COLOR_MAX)
     private String color;
 
     @Column(nullable = false)
@@ -26,29 +26,29 @@ public class ChoiceRecord {
 
     protected ChoiceRecord() {}
 
-    public ChoiceRecord(GarmentCategory category, String size, String color, Instant chosenAt) {
+    public ChoiceRecord(ProductCategory category, String size, String color, Instant chosenAt) {
         this.category = Objects.requireNonNull(category, "Categoria é obrigatória");
         this.size = normalizeSize(size);
         this.color = normalizeColor(color);
         this.chosenAt = Objects.requireNonNull(chosenAt, "Data da escolha é obrigatória");
     }
 
-    public GarmentCategory getCategory() { return this.category; }
+    public ProductCategory getCategory() { return this.category; }
     public String getSize() { return this.size; }
     public String getColor() { return this.color; }
     public Instant getChosenAt() { return this.chosenAt; }
 
-    public static ChoiceRecord from(Garment garment, Instant chosenAt) {
-        Objects.requireNonNull(garment, "A peça é obrigatória");
-        return new ChoiceRecord(garment.getCategory(), garment.getSize(), garment.getColor(), chosenAt);
+    public static ChoiceRecord from(Product product, Instant chosenAt) {
+        Objects.requireNonNull(product, "A peça é obrigatória");
+        return new ChoiceRecord(product.getCategory(), product.getSize(), product.getColor(), chosenAt);
     }
 
     public static String normalizeSize(String size) {
-        return TextNormalizer.requiredUpperCase(size, "Tamanho", Garment.SIZE_MAX);
+        return TextNormalizer.requiredUpperCase(size, "Tamanho", Product.SIZE_MAX);
     }
 
     public static String normalizeColor(String color) {
-        return TextNormalizer.optionalLowerCase(color, "Cor", Garment.COLOR_MAX);
+        return TextNormalizer.optionalLowerCase(color, "Cor", Product.COLOR_MAX);
     }
 
     @Override

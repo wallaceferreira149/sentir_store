@@ -1,6 +1,6 @@
 package dev.arcanus.api_store.modules.store.value_objects;
 
-import dev.arcanus.api_store.domain.exceptions.BusinesStoreException;
+import dev.arcanus.api_store.domain.exceptions.BusinessStoreException;
 import dev.arcanus.api_store.modules.store.utils.TextNormalizer;
 
 import java.util.regex.Pattern;
@@ -22,7 +22,7 @@ public final class Phone {
     public static Phone of(String raw) {
 
         if (raw == null || raw.isBlank()) {
-            throw new BusinesStoreException("O telefone é obrigatório");
+            throw new BusinessStoreException("O telefone é obrigatório");
         }
 
         String digits = TextNormalizer.onlyDigts(raw);
@@ -33,7 +33,7 @@ public final class Phone {
         }
 
         if (!DDD_AND_NUMBER.matcher(digits).matches()) {
-            throw new BusinesStoreException("Telefone inválido. Informe o DDD + número.");
+            throw new BusinessStoreException("Telefone inválido. Informe o DDD + número.");
         }
 
         String areaCode = digits.substring(0, 2);
@@ -41,12 +41,12 @@ public final class Phone {
 
         // Celulares com 9 digitos devem começar com 9
         if (localNumber.length() == 9 && localNumber.charAt(0) != '9') {
-            throw new BusinesStoreException("Telefone inválido. Número de celular deve começar com 0");
+            throw new BusinessStoreException("Telefone inválido. Número de celular deve começar com 0");
         }
 
         // Bloqueia números com sequências repetidas
         if (localNumber.chars().distinct().count() == 1) {
-            throw new BusinesStoreException("Número de telefone inválido");
+            throw new BusinessStoreException("Número de telefone inválido");
         }
 
         return new Phone(areaCode, localNumber);

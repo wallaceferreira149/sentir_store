@@ -1,6 +1,6 @@
 package dev.arcanus.api_store.modules.store.value_objects;
 
-import dev.arcanus.api_store.domain.exceptions.BusinesStoreException;
+import dev.arcanus.api_store.domain.exceptions.BusinessStoreException;
 
 import java.util.Locale;
 import java.util.regex.Pattern;
@@ -32,12 +32,12 @@ public record PixKey(String value, Type type) {
 
     public static PixKey parse(String input) {
         if (input == null || input.isBlank()) {
-            throw new BusinesStoreException("Informe uma chave Pix");
+            throw new BusinessStoreException("Informe uma chave Pix");
         }
 
         String raw = input.strip();
         if (raw.length() > MAX_LENGTH) {
-            throw new BusinesStoreException(
+            throw new BusinessStoreException(
                     "A chave Pix deve ter no máximo " + MAX_LENGTH + " caracteres");
         }
 
@@ -74,7 +74,7 @@ public record PixKey(String value, Type type) {
     private static PixKey email(String raw) {
         String email = raw.toLowerCase(Locale.ROOT);
         if (email.length() > MAX_LENGTH || !EMAIL.matcher(email).matches()) {
-            throw new BusinesStoreException("E-mail inválido para chave Pix");
+            throw new BusinessStoreException("E-mail inválido para chave Pix");
         }
         return new PixKey(email, Type.EMAIL);
     }
@@ -82,7 +82,7 @@ public record PixKey(String value, Type type) {
     private static PixKey phone(String raw) {
         String phone = raw.replaceAll("[\\s()\\-]", "");
         if (!PHONE.matcher(phone).matches()) {
-            throw new BusinesStoreException(
+            throw new BusinessStoreException(
                     "Telefone inválido para chave Pix. Use o formato +55DDD9XXXXXXXX");
         }
         return new PixKey(phone, Type.PHONE);
@@ -90,14 +90,14 @@ public record PixKey(String value, Type type) {
 
     private static PixKey cpf(String cpf) {
         if (!validCpf(cpf)) {
-            throw new BusinesStoreException("CPF inválido para chave Pix");
+            throw new BusinessStoreException("CPF inválido para chave Pix");
         }
         return new PixKey(cpf, Type.CPF);
     }
 
     private static PixKey cnpj(String cnpj) {
         if (!validCnpj(cnpj)) {
-            throw new BusinesStoreException("CNPJ inválido para chave Pix");
+            throw new BusinessStoreException("CNPJ inválido para chave Pix");
         }
         return new PixKey(cnpj, Type.CNPJ);
     }
@@ -143,8 +143,8 @@ public record PixKey(String value, Type type) {
         return rest < 2 ? 0 : 11 - rest;
     }
 
-    private static BusinesStoreException invalid() {
-        return new BusinesStoreException(
+    private static BusinessStoreException invalid() {
+        return new BusinessStoreException(
                 "Chave Pix inválida. Informe CPF, CNPJ, e-mail, celular com +55 ou chave aleatória");
     }
 }

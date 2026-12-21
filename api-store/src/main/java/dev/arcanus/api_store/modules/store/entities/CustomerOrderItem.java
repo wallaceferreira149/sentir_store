@@ -1,0 +1,253 @@
+package dev.arcanus.api_store.modules.store.entities;
+
+import dev.arcanus.api_store.domain.entities.BaseEntity;
+import dev.arcanus.api_store.domain.exceptions.BusinessStoreException;
+import dev.arcanus.api_store.modules.auth.entites.User;
+import dev.arcanus.api_store.modules.store.value_objects.CustomerOrderChannel;
+import dev.arcanus.api_store.modules.store.value_objects.Money;
+import dev.arcanus.api_store.modules.store.value_objects.OrderItemStatus;
+import jakarta.persistence.*;
+
+import java.math.BigDecimal;
+import java.time.Instant;
+import java.util.Objects;
+
+@Entity
+@Table(name = "customer_orders_items")
+public class CustomerOrderItem extends BaseEntity {
+
+    private static final int QUANTITY_MAX = 99;
+    private static final int COLOR_MAX = 60;
+    private static final int SIZE_MAX = 20;
+    private static final int NOTES_MAX = 60;
+    private static final int PRODUCT_CODE_MAX = 20;
+
+    @ManyToOne(fetch = FetchType.LAZY, optional = false)
+    @JoinColumn(name = "order_id", nullable = false)
+    private CustomerOrder order;
+
+    @ManyToOne(fetch = FetchType.EAGER, optional = false)
+    @JoinColumn(name = "product_id", nullable = false)
+    private Product product;
+
+    // ---------- Snapshot do produto no momento do pedido (caso mude no futuro) ----------
+
+    @Embedded
+    @AttributeOverride(name = "cents", column = @Column(name = "unit_cost_cents", nullable = false))
+    private Money unitCost;
+
+    @Embedded
+    @AttributeOverride(name = "cents", column = @Column(name = "unit_price_cents", nullable = false))
+    private Money unitPrice;
+
+    @Column(length = PRODUCT_CODE_MAX, nullable = false)
+    private String productCode;
+
+    @Column(nullable = false, precision = 5, scale = 2)
+    private BigDecimal commissionPercent;
+
+    // ---------- Pedido do cliente ----------
+
+    @Column(length = COLOR_MAX, nullable = false)
+    private String color;
+
+    @Column(length = SIZE_MAX, nullable = false)
+    private String size;
+
+    @Column(nullable = false)
+    private int quantity;
+
+    // ---------- Valores ----------
+
+    @Embedded
+    @AttributeOverride(name = "cents", column = @Column(name = "discount_cents", nullable = false))
+    private Money discount = Money.zero();
+
+    @Embedded
+    @AttributeOverride(name = "cents", column = @Column(name = "total_price_cents", nullable = false))
+    private Money totalPrice;
+
+    @Embedded
+    @AttributeOverride(name = "cents", column = @Column(name = "freight_share_cents", nullable = false))
+    private Money freightShare = Money.zero();
+
+    // ---------- Ciclo de vida ----------
+
+    @Enumerated(EnumType.STRING)
+    @Column(name = "order_status", nullable = false)
+    private OrderItemStatus status = OrderItemStatus.DRAFT;     //preparar entidade para que os status possam ser escolhidos pelo admin
+
+    private Instant createdAt;
+
+    private Instant orderAt;
+
+    private Instant confirmedAt;
+
+    private Instant promisedAt;
+
+    private Instant deliveredAt;
+
+    private User createdBy;
+
+    // ---------- Metadados ----------
+
+    @Column(length = NOTES_MAX)
+    private String notes;
+
+    @Enumerated(EnumType.STRING)
+    private CustomerOrderChannel channel;
+
+    // ---------- Criação ----------
+
+    protected CustomerOrderItem() {}
+
+    public static CustomerOrderItem draft(
+            CustomerOrder order, Product product,
+            int quantity, String color, String size, String notes,
+            User createdBy
+    ) {
+        var item = new CustomerOrderItem();
+        item.order = Objects.requireNonNull(order, "O pedido do cliente é obrigatório");
+        item.product = Objects.requireNonNull(product, "O produto solicitado é obrigatório");
+        item.createdBy = createdBy;
+        item.productCode = product.getCode();
+        item.color = limited(color != null ? color : product.getColor(), COLOR_MAX, "cor");
+        item.size = limited(size != null ? size : product.getSize(), SIZE_MAX, "tamanho");
+        item.notes = notes == null ? null : limited(notes, NOTES_MAX, "observação");
+        item.snapshotPriceFrom(product);
+        item.changeQuantity(quantity);
+        return item;
+    }
+
+    // ---------- getters ----------
+
+    public String getProductCode() { return this.productCode; }
+    public int getQuantity() { return this.quantity; }
+    public String getColor() { return this.color; }
+    public String getSize() { return this.size; }
+    public String getNotes() { return this.notes; }
+    public String getUnitCost() { return this.unitCost.toString(); }
+    public String getUnitPrice() { return this.unitPrice.toString(); }
+    public String getDiscount() { return this.discount.toString(); }
+    public Money getTotalPrice() { return this.totalPrice; }
+    public BigDecimal getCommissionPercent() { return this.commissionPercent; }
+    public String getOrderItemStatus() { return this.status.toString(); }
+    public OrderItemStatus getStatus() { return this.status; }
+    public Money getFreightShare() { return this.freightShare; }
+
+    // ---------- consultas ----------
+    public boolean matches(Product product, String color, String size) {
+        return this.product.equals(product) && this.color.equals(color) && this.size.equals(size);
+    }
+
+    // ---------- Mundanças permitidas enquanto a ordem estiver em rascunho ----------
+
+    public void changeQuantity(int quantity) {
+        requireDraft("alterar a quantidade");
+        if (quantity < 1 || quantity > QUANTITY_MAX) {
+            throw new BusinessStoreException("A quantidade deve estar entre 1 e " + QUANTITY_MAX);
+        }
+        this.quantity = quantity;
+        recalculateTotal();
+    }
+
+    public void changeVariant(String color, String size) {
+        requireDraft("alterar cor/tamanho");
+        this.color = limited(color, COLOR_MAX, "cor");
+        this.size = limited(size, SIZE_MAX, "tamanho");
+    }
+
+    // ---------- Transições de status ----------
+
+    public void confirm(Instant now) {
+        transitionTo(OrderItemStatus.CONFIRMED);
+        this.confirmedAt = now;
+    }
+
+    public void markOrdered() { transitionTo(OrderItemStatus.ORDERED);}
+    public void markShipped() { transitionTo(OrderItemStatus.SHIPPED);}
+    public void markReceived() { transitionTo(OrderItemStatus.RECEIVED);}
+
+    public void deliver(Instant now) {
+        transitionTo(OrderItemStatus.DELIVERED);
+        this.deliveredAt = now;
+    }
+
+    public void cancel() { transitionTo(OrderItemStatus.CANCELLED);}
+
+    public void promiseFor(Instant promisedAt) {
+        if (status.isTerminal()) throw new BusinessStoreException("Item já finalizado");
+        this.promisedAt = promisedAt;
+    }
+
+    // ---------- calculos ----------
+    public void assignFreightShare(Money share) {
+        if (status != OrderItemStatus.ORDERED && status != OrderItemStatus.SHIPPED) {
+            throw new BusinessStoreException("O frete só pode definido com o item solicitado ou enviado pelo fabricante");
+        }
+        if (share == null || share.isNegative()) {
+            throw new BusinessStoreException("Valor de frete inválido");
+        }
+        this.freightShare = share;
+    }
+
+    public Money payableTotal() { return totalPrice.add(freightShare); }
+
+    public void applyDiscount(Money discount) {
+        requireDraft("aplicar desconto");
+        if (discount.isNegative() || discount.isGraterThan(grossTotal())) {
+            throw new BusinessStoreException("Desconto inválido para este item");
+        }
+
+        this.discount = discount;
+        recalculateTotal();
+    }
+
+    public void reprice() {
+        requireDraft("recalcular o preço");
+        snapshotPriceFrom(product);
+        recalculateTotal();
+    }
+
+
+    // ---------- métodos auxiliares ----------
+
+    private void requireDraft(String action) {
+        if (status != OrderItemStatus.DRAFT) {
+            throw new BusinessStoreException("Só é possível " + action + " enquanto o item estiver em rascnho.");
+        }
+    }
+
+    private Money grossTotal(){
+        return unitPrice.multiply(quantity);
+    }
+
+    private void recalculateTotal() {
+        this.totalPrice = grossTotal().subtract(discount);
+    }
+
+    private static String limited(String value, int max, String field) {
+        if (value == null || value.isBlank()) {
+            throw new BusinessStoreException("Informe " + field);
+        }
+
+        var v = value.strip();
+        if (v.length() > max) throw new BusinessStoreException(field + " excede " + max + " caracteres");
+
+        return v;
+    }
+
+    private void snapshotPriceFrom(Product product) {
+        this.unitCost = product.getCostInCents();
+        this.commissionPercent = product.getComissionPercent();
+        this.unitPrice = unitCost.add(unitCost.percentage(commissionPercent));
+    }
+
+    private void transitionTo(OrderItemStatus next) {
+        if (!status.canTransitionTo(next)) {
+            throw new BusinessStoreException("O item não pode mudar o status de: " + status + " -> " + next);
+        }
+        this.status = next;
+    }
+
+}

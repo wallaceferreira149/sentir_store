@@ -1,5 +1,6 @@
 package dev.arcanus.api_store.usuario.entity;
 
+import dev.arcanus.api_store.modules.auth.value_objects.Role;
 import dev.arcanus.api_store.modules.store.entities.Loja;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
@@ -29,7 +30,7 @@ public class Usuario extends BaseEntity {
 
     @Enumerated(EnumType.STRING)
     @Column(nullable = false, length = 20)
-    private Papel papel;
+    private Role papel;
 
     @Column(nullable = false)
     private boolean ativo = true;
@@ -69,11 +70,11 @@ public class Usuario extends BaseEntity {
         this.senhaHash = senhaHash;
     }
 
-    public Papel getPapel() {
+    public Role getPapel() {
         return papel;
     }
 
-    public void setPapel(Papel papel) {
+    public void setPapel(Role papel) {
         this.papel = papel;
     }
 

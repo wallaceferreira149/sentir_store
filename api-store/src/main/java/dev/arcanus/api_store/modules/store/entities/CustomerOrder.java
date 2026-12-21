@@ -1,56 +1,245 @@
 package dev.arcanus.api_store.modules.store.entities;
 
 import dev.arcanus.api_store.domain.entities.BaseEntity;
+import dev.arcanus.api_store.domain.exceptions.BusinessStoreException;
+import dev.arcanus.api_store.modules.auth.entites.User;
+import dev.arcanus.api_store.modules.store.utils.TextNormalizer;
+import dev.arcanus.api_store.modules.store.value_objects.CustomerOrderChannel;
+import dev.arcanus.api_store.modules.store.value_objects.Money;
+import dev.arcanus.api_store.modules.store.value_objects.OrderItemStatus;
+import dev.arcanus.api_store.modules.store.value_objects.PaymentMethod;
 import jakarta.persistence.*;
 
-import java.math.BigDecimal;
 import java.time.Instant;
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.List;
+import java.util.Objects;
+import java.util.function.Function;
 
 @Entity
-@Table(name = "customer-orders")
+@Table(name = "customer_orders",
+    uniqueConstraints = @UniqueConstraint(
+            name = "uk_customer_order_store_code",
+            columnNames = {"store_id", "code"}
+    )
+)
 public class CustomerOrder extends BaseEntity {
 
-    private String orderNumber;
+    public static final int CODE_MAX = 20;
+    public static final int NOTES_MAX = 120;
+    public static final String CODE_PREFFIX = "PED-";
 
-    //preparar entidade para que os status possam ser escolhidos pelo admin
-    private CustomerOrderStatus status;
+    @ManyToOne(fetch = FetchType.LAZY, optional = false)
+    @JoinColumn(name = "store_id", nullable = false, updatable = false)
+    private Store store;
 
-    private CustomerOrderType type;
+    //será que cascate all é uma boa ideia?
+    @ManyToOne(fetch = FetchType.LAZY, optional = false, cascade = CascadeType.ALL)
+    @JoinColumn(name = "customer_id", nullable = false, updatable = false)
+    private Customer customer;
 
+    @Column(nullable = false, length = CODE_MAX)
+    private String code;
+
+    @Enumerated(EnumType.STRING)
     private CustomerOrderChannel channel;
 
+    @Column(nullable = false, updatable = false)
     private Instant orderAt;
 
-    private Instant confirmedAt;
-
-    private Instant promisedAt;
-
-    private Instant deliveredAt;
-
+    @Column(length = NOTES_MAX)
     private String notes;
-
-    //criar a ponta reversa em garment
-    @OneToMany(fetch = FetchType.EAGER)
-    private Garment garment;
-
-    private int garmentQuantity;
-
-
-    private Instant createdAt;
 
     private User createdBy;
 
-    private BigDecimal
-    ;
+    @OneToMany(mappedBy = "order", cascade = CascadeType.ALL, orphanRemoval = true)
+    private List<CustomerOrderItem> items = new ArrayList<>();
 
+    @OneToMany(mappedBy = "order", cascade = CascadeType.ALL)
+    private List<CustomerOrderPayment> payments = new ArrayList<>();
 
+    protected CustomerOrder() {}
 
+    // ---------- criação ----------
 
+    public static CustomerOrder open(
+            Store store, Customer customer, String code,
+            CustomerOrderChannel channel, String notes, User createdBy, Instant now
+    ) {
+        Objects.requireNonNull(store, "A loja é obrigatória.");
+        Objects.requireNonNull(customer, "O cliente é obrigatório");
+        if (!customer.belongsTo(store)) {
+            throw new BusinessStoreException("O cliente não pertence a essa loja");
+        }
+        var order = new CustomerOrder();
+        order.store = store;
+        order.customer = customer;
+        order.code = CODE_PREFFIX + String.format("%05d", store.nextOrderNumber());
+        order.channel = channel;
+        order.orderAt = Objects.requireNonNull(now);
+        order.notes = TextNormalizer.optionalText(notes, "Observações", NOTES_MAX);
+        order.createdBy = createdBy;
+        return order;
+    }
 
+    // ---------- Escolha de itens pelo cliente ----------
 
-    @ManyToOne(fetch = FetchType.LAZY, cascade = CascadeType.ALL, optional = false)
-    @JoinColumn(name = "customer_id", nullable = false)
-    private Customer customer;
+    public CustomerOrderItem addItem(
+            Product product, int quantity, String color, String size,
+            String notes, User createdBy
+    ) {
+        Objects.requireNonNull(product, "O produto é obrigatório");
+        if (!product.belongsTo(store)) {
+            throw new BusinessStoreException("O produto não pertence a esta loja");
+        }
+        if (!product.isActive()) {
+            throw new BusinessStoreException("O produto não está ativo");
+        }
 
+        var existing = items.stream()
+                .filter(
+                        item -> item.getStatus() == OrderItemStatus.DRAFT && item.matches(product, color, size))
+                .findFirst();
+        if (existing.isPresent()) {
+            var item = existing.get();
+            item.changeQuantity(item.getQuantity() + quantity);
+            return item;
+        }
+
+        var item = CustomerOrderItem.draft(this, product, quantity, color, size, notes, createdBy);
+        items.add(item);
+        return item;
+    }
+
+    public void removeDraftItem(CustomerOrderItem item) {
+        requiredOwned(item);
+        if (item.getStatus() != OrderItemStatus.DRAFT) {
+            throw new BusinessStoreException("Só é possível remover itens em rascunho");
+        }
+        items.remove(item);
+    }
+
+    // ---------- Fluxo do pedido ----------
+
+    //cliente autoriza todos os items em rascunho DRAFT -> CONFIRMED
+    public void confirmAll(Instant now) {
+        var drafts = items.stream().filter(item -> item.getStatus() == OrderItemStatus.DRAFT).toList();
+        if (drafts.isEmpty()) {
+            throw new BusinessStoreException("Não há itens em rascunho para confirmar");
+        }
+        drafts.forEach(item -> item.confirm(now));
+    }
+
+    public void confirmItem(CustomerOrderItem item, Instant now) {
+        requiredOwned(item);
+        item.confirm(now);
+    }
+
+    public void cancelItem(CustomerOrderItem item) {
+        requiredOwned(item);
+        item.cancel();
+    }
+
+    public void deliverItem(CustomerOrderItem item, Instant now) {
+        requiredOwned(item);
+        if (item.getStatus() != OrderItemStatus.RECEIVED) {
+            throw new BusinessStoreException("O item ainda não chegou à loja");
+        }
+        if (!isSettled()) {
+            throw new BusinessStoreException("A cliente possuí saldo em aberto de: " + outstandingBalance());
+        }
+        item.deliver(now);
+    }
+
+    // ---------- Registro manual de pagamento ----------
+    public CustomerOrderPayment registerPayment(Money amount, PaymentMethod method,
+                                                Instant paidAt, String note, User createdBy) {
+        var payment = CustomerOrderPayment.of(this, amount, method, paidAt, note, by);
+        payments.add(payment);
+        return payment;
+    }
+
+    // ---------- valores ----------
+
+    public Money totalPrice() {
+        return sum(activeItems(), CustomerOrderItem::getTotalPrice);
+    }
+
+    public Money totalFreight() {
+        return sum(activeItems(), CustomerOrderItem::getFreightShare);
+    }
+
+    public Money payableTotal() {
+        return totalPrice().add(totalFreight());
+    }
+
+    public Money totalProfit() {
+        return totalPrice().add(totalFreight());
+    }
+
+    public int totalQuantity() {
+        return activeItems().stream().mapToInt(CustomerOrderItem::getQuantity).sum();
+    }
+
+    public Money amountPaid() {
+        return payments.stream().map(CustomerOrderPayment::getAmount).reduce(Money.zero(), Money::add);
+    }
+
+    public Money amountDue() {
+        var billable = activeItems().stream().filter(
+                item -> item.getStatus().isBillable()).toList();
+        return sum(billable, CustomerOrderItem::payableTotal);
+    }
+
+    public Money outstandingBalance() {
+        return amountDue().subtract(amountPaid());
+    }
+
+    public boolean isSettled() {
+        return !outstandingBalance().isGraterThan(Money.zero());
+    }
+
+    // ---------- situação derivada, status está no item e não no pedido ----------
+
+    public boolean isEmpty() {
+        return items.isEmpty();
+    }
+    public boolean isCancelled() {
+        return !items.isEmpty() && items.stream().allMatch(i -> i.getStatus() == OrderItemStatus.CANCELLED);
+    }
+    public boolean isFullDelivered() {
+        var active = activeItems();
+        return !active.isEmpty() && active.stream().allMatch(i -> i.getStatus() == OrderItemStatus.DELIVERED);
+    }
+    public boolean belongsTo(Store store) {
+        return this.store.equals(store);
+    }
+
+    // ---------- métodos internos ----------
+
+    private List<CustomerOrderItem> activeItems() {
+        return items.stream().filter(item -> item.getStatus() != OrderItemStatus.CANCELLED).toList();
+    }
+
+    private void requiredOwned(CustomerOrderItem item) {
+        if (item == null || !items.contains(item)) {
+            throw new BusinessStoreException("O item não pertence a este pedido");
+        }
+    }
+
+    private static Money sum(List<CustomerOrderItem> items, Function<CustomerOrderItem, Money> f) {
+        return items.stream().map(f).reduce(Money.zero(), Money::add);
+    }
+
+    // getters (coleções somente leitura), sem setters
+    public List<CustomerOrderItem> getItems()       { return Collections.unmodifiableList(items); }
+    public List<CustomerOrderPayment> getPayments() { return Collections.unmodifiableList(payments); }
+    public Store getStore() { return store; }
+    public Customer getCustomer() { return customer; }
+    public String getCode() { return code; }
+    public CustomerOrderChannel getChannel() { return channel; }
+    public Instant getOrderAt() { return orderAt; }
+    public String getNotes() { return notes; }
 
 }

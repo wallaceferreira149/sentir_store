@@ -1,6 +1,6 @@
 package dev.arcanus.api_store.modules.store.value_objects;
 
-import dev.arcanus.api_store.domain.exceptions.BusinesStoreException;
+import dev.arcanus.api_store.domain.exceptions.BusinessStoreException;
 import jakarta.persistence.Column;
 import jakarta.persistence.Embeddable;
 
@@ -19,7 +19,7 @@ public class Money {
 
     private Money(long cents) {
         if (cents < 0) {
-            throw new BusinesStoreException("Valor deve ser positivo");
+            throw new BusinessStoreException("Valor deve ser positivo");
         }
         this.cents = cents;
     }
@@ -30,12 +30,12 @@ public class Money {
 
     public static Money of(BigDecimal reais) {
         if (reais == null ) {
-            throw new BusinesStoreException("O valor é obrigatório");
+            throw new BusinessStoreException("O valor é obrigatório");
         }
         try {
             return new Money(reais.movePointRight(2).longValueExact());
         } catch (ArithmeticException e) {
-            throw new BusinesStoreException("Valor inválido: utilize no máximo 2 casas decimais");
+            throw new BusinessStoreException("Valor inválido: utilize no máximo 2 casas decimais");
         }
     }
 
@@ -43,31 +43,31 @@ public class Money {
         try {
             return new Money(Math.addExact(this.cents, other.cents));
         } catch (ArithmeticException e) {
-            throw new BusinesStoreException("O valor monetário excede o limite permitido");
+            throw new BusinessStoreException("O valor monetário excede o limite permitido");
         }
     }
 
     public Money subtract(Money other) {
         if (other.cents > this.cents) {
-            throw new BusinesStoreException("O resultado da subtração não pode ser negativo");
+            throw new BusinessStoreException("O resultado da subtração não pode ser negativo");
         }
         return new Money(this.cents - other.cents);
     }
 
     public Money multiply(int factor) {
         if (factor < 0 ) {
-            throw new BusinesStoreException("O fator de multiplicação não pode ser negativo");
+            throw new BusinessStoreException("O fator de multiplicação não pode ser negativo");
         }
         try {
             return new Money(Math.multiplyExact(this.cents, (long) factor));
         } catch (ArithmeticException e) {
-            throw new BusinesStoreException("O valor monetário excede o limite permitido");
+            throw new BusinessStoreException("O valor monetário excede o limite permitido");
         }
     }
 
     public Money percentage(BigDecimal percent) {
         if (percent == null || percent.signum() < 0) {
-            throw new BusinesStoreException("Percentual inválido");
+            throw new BusinessStoreException("Percentual inválido");
         }
         long result = BigDecimal.valueOf(cents)
                 .multiply(percent)
@@ -76,6 +76,8 @@ public class Money {
 
         return new Money(result);
     }
+
+    public boolean isNegative() { return this.cents < 0; }
 
     public boolean isZero() {
         return this.cents == 0;

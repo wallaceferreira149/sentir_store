@@ -1,6 +1,5 @@
 package dev.arcanus.api_store.domain.entities;
 
-import dev.arcanus.api_store.domain.exceptions.BusinesStoreException;
 import jakarta.persistence.GeneratedValue;
 import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;

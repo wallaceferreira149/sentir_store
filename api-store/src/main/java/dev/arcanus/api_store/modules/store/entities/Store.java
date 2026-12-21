@@ -1,7 +1,7 @@
 package dev.arcanus.api_store.modules.store.entities;
 
 import dev.arcanus.api_store.domain.entities.BaseEntity;
-import dev.arcanus.api_store.domain.exceptions.BusinesStoreException;
+import dev.arcanus.api_store.domain.exceptions.BusinessStoreException;
 import dev.arcanus.api_store.modules.store.utils.PhoneConverter;
 import dev.arcanus.api_store.modules.store.value_objects.Address;
 import dev.arcanus.api_store.modules.store.value_objects.Phone;
@@ -34,6 +34,9 @@ public class Store extends BaseEntity {
     @Column(name = "pix_key", length = 77)
     private String pixKey;
 
+    @Column(nullable = false)
+    private long lastOrderNumber;
+
     protected Store(){}
 
     public Store(String name, String cnpj, String phone, String pixKey) {
@@ -49,7 +52,7 @@ public class Store extends BaseEntity {
 
     public void rename(String name) {
         if (name == null || name.isBlank()) {
-            throw new BusinesStoreException("O nome da loja é obrigatório");
+            throw new BusinessStoreException("O nome da loja é obrigatório");
         }
         this.name = normalizeText(name);
     }
@@ -61,12 +64,12 @@ public class Store extends BaseEntity {
     public void changeCnpj(String cnpj)
     {
         if (cnpj == null || cnpj.isBlank()) {
-            throw new BusinesStoreException("O CNPJ da loja é obrigatório");
+            throw new BusinessStoreException("O CNPJ da loja é obrigatório");
         }
 
         String cnpjNormalized = cnpj.replaceAll("[^0-9A-Za-z]", "").toUpperCase(Locale.ROOT);
         if (cnpjNormalized.length() != 14) {
-            throw new BusinesStoreException("O CNPJ deve conter 14 digitos");
+            throw new BusinessStoreException("O CNPJ deve conter 14 digitos");
         }
         this.cnpj = cnpjNormalized;
     }
@@ -107,6 +110,9 @@ public class Store extends BaseEntity {
         return text.strip().replaceAll("\\s+", " ");
     }
 
+    public long nextOrderNumber() {
+        return ++lastOrderNumber;
+    }
 
 
 }

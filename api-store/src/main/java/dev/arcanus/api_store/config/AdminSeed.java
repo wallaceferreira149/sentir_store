@@ -2,7 +2,7 @@ package dev.arcanus.api_store.config;
 
 import dev.arcanus.api_store.modules.store.entities.Loja;
 import dev.arcanus.api_store.loja.repository.LojaRepository;
-import dev.arcanus.api_store.usuario.entity.Papel;
+import dev.arcanus.api_store.modules.auth.value_objects.Role;
 import dev.arcanus.api_store.usuario.entity.Usuario;
 import dev.arcanus.api_store.usuario.repository.UsuarioRepository;
 import org.slf4j.Logger;
@@ -56,7 +56,7 @@ public class AdminSeed implements ApplicationRunner {
         usuario.setNome("Administrador");
         usuario.setEmail(admin.email().toLowerCase());
         usuario.setSenhaHash(senhas.encode(admin.senha()));
-        usuario.setPapel(Papel.ADMIN);
+        usuario.setPapel(Role.PLATAFORM_ADMIN);
         usuarios.save(usuario);
         log.info("ADMIN inicial criado: {}", usuario.getEmail());
     }

@@ -1,6 +1,6 @@
 package dev.arcanus.api_store.modules.store.value_objects;
 
-import dev.arcanus.api_store.domain.exceptions.BusinesStoreException;
+import dev.arcanus.api_store.domain.exceptions.BusinessStoreException;
 import jakarta.persistence.Column;
 import jakarta.persistence.Embeddable;
 import jakarta.persistence.EnumType;
@@ -114,11 +114,11 @@ public class Address {
 
     private static String normalizeZipCode(String raw) {
         if (isBlank(raw)) {
-            throw new BusinesStoreException("CEP é obrigatório");
+            throw new BusinessStoreException("CEP é obrigatório");
         }
         String digits = raw.replaceAll("\\D", "");
         if (digits.length() != 8) {
-            throw new BusinesStoreException("CEP inválido: " + raw);
+            throw new BusinessStoreException("CEP inválido: " + raw);
         }
 
         return digits;
@@ -126,7 +126,7 @@ public class Address {
 
     private static String requireText(String value, String field, int maxLength) {
         if (isBlank(value)) {
-            throw new BusinesStoreException(field + " é obrigatório");
+            throw new BusinessStoreException(field + " é obrigatório");
         }
         return checkLength(value.strip(), field, maxLength);
     }
@@ -137,7 +137,7 @@ public class Address {
 
     private static String checkLength(String value, String field, int maxLength) {
         if (value.length() > maxLength) {
-            throw new BusinesStoreException(field + " deve ter no máximo " + maxLength + " caracteres");
+            throw new BusinessStoreException(field + " deve ter no máximo " + maxLength + " caracteres");
         }
         return value;
     }

@@ -1,6 +1,6 @@
 package dev.arcanus.api_store.modules.store.value_objects;
 
-import dev.arcanus.api_store.domain.exceptions.BusinesStoreException;
+import dev.arcanus.api_store.domain.exceptions.BusinessStoreException;
 
 
 //deve ter que ser alterada para item de escolha pois uma mems order pode não ter o pedido total
@@ -22,7 +22,8 @@ public enum OrderItemStatus {
             case DRAFT             -> next == CONFIRMED || next == CANCELLED;
             case CONFIRMED         -> next == ORDERED || next == CANCELLED;
             case ORDERED           -> next == SHIPPED;   // cancelar aqui é decisão de negócio
-            case SHIPPED           -> next == READY_TO_DELIVERY;
+            case SHIPPED           -> next == RECEIVED;
+            case RECEIVED          -> next == READY_TO_DELIVERY;
             case READY_TO_DELIVERY -> next == DELIVERED;
             case DELIVERED         -> next == RETURNED;
             case CANCELLED, RETURNED -> false;
@@ -31,7 +32,7 @@ public enum OrderItemStatus {
 
     public OrderItemStatus requireTransitionTo(OrderItemStatus next) {
         if (!canTransitionTo(next)) {
-            throw new BusinesStoreException("Transição de status inválida: %s -> %s".formatted(this, next));
+            throw new BusinessStoreException("Transição de status inválida: %s -> %s".formatted(this, next));
         }
         return next;
     }
@@ -47,4 +48,6 @@ public enum OrderItemStatus {
     public boolean canBeCancelledByCustomer() {
         return this == DRAFT || this == CONFIRMED;
     }
+
+    public boolean isBillable() { return this == ORDERED || this == SHIPPED || this == RECEIVED || this == DELIVERED; }
 }

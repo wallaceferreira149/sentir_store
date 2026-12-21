@@ -1,8 +1,7 @@
 package dev.arcanus.api_store.modules.store.value_objects;
 
-import dev.arcanus.api_store.modules.store.entities.Garment;
-import dev.arcanus.api_store.modules.store.entities.GarmentCategory;
-import dev.arcanus.api_store.modules.store.utils.TextNormalizer;
+import dev.arcanus.api_store.modules.store.entities.Product;
+import dev.arcanus.api_store.modules.store.entities.ProductCategory;
 
 import java.util.*;
 import java.util.function.Function;
@@ -31,7 +30,7 @@ public final class PreferenceProfile {
         return choices.isEmpty();
     }
 
-    public Optional<String> preferredSize(GarmentCategory category) {
+    public Optional<String> preferredSize(ProductCategory category) {
         Map<String, Long> contBySize = choices.stream()
                 .filter(c -> c.getCategory() == category)
                 .collect(Collectors.groupingBy(
@@ -57,13 +56,13 @@ public final class PreferenceProfile {
                 .toList();
     }
 
-    public int affinityFor(Garment garment) {
-        Objects.requireNonNull(garment, "A peça é obrigatória");
-        return affinityFor(garment.getCategory(), garment.getSize(), garment.getColor());
+    public int affinityFor(Product product) {
+        Objects.requireNonNull(product, "A peça é obrigatória");
+        return affinityFor(product.getCategory(), product.getSize(), product.getColor());
         
     }
 
-    public int affinityFor(GarmentCategory category, String size, String color) {
+    public int affinityFor(ProductCategory category, String size, String color) {
         Objects.requireNonNull(category, "Categoria é obrigatória");
         String wantedSize = ChoiceRecord.normalizeSize(size);
 

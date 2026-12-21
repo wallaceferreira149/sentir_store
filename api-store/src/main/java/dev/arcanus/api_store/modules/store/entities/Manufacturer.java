@@ -1,7 +1,7 @@
 package dev.arcanus.api_store.modules.store.entities;
 
 import dev.arcanus.api_store.domain.entities.BaseEntity;
-import dev.arcanus.api_store.domain.exceptions.BusinesStoreException;
+import dev.arcanus.api_store.domain.exceptions.BusinessStoreException;
 import dev.arcanus.api_store.modules.store.utils.PhoneConverter;
 import dev.arcanus.api_store.modules.store.utils.TextNormalizer;
 import dev.arcanus.api_store.modules.store.value_objects.Email;
@@ -66,7 +66,7 @@ public class Manufacturer extends BaseEntity {
 
     public void changeMinimumPieces(int defaultMinimumPieces) {
         if (defaultMinimumPieces < 1) {
-            throw new BusinesStoreException("O mínimo de peças dever ser pelo menos 1");
+            throw new BusinessStoreException("O mínimo de peças dever ser pelo menos 1");
         }
         this.defaultMinimumPieces = defaultMinimumPieces;
     }

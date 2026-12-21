@@ -1,16 +1,14 @@
 package dev.arcanus.api_store.modules.store.value_objects;
 
-import dev.arcanus.api_store.domain.exceptions.BusinesStoreException;
+import dev.arcanus.api_store.domain.exceptions.BusinessStoreException;
 import jakarta.persistence.Embeddable;
 
 import java.util.Locale;
 import java.util.regex.Pattern;
 
 import jakarta.persistence.Column;
-import jakarta.persistence.Embeddable;
-import java.util.Locale;
+
 import java.util.Objects;
-import java.util.regex.Pattern;
 
 @Embeddable
 public class Email {
@@ -34,13 +32,13 @@ public class Email {
 
     private static String normalizeAndValidate(String text) {
         if (text == null || text.isBlank()) {
-            throw new BusinesStoreException("O email é obrigatório");
+            throw new BusinessStoreException("O email é obrigatório");
         }
 
         String normalized = text.strip().toLowerCase(Locale.ROOT);
 
         if (normalized.length() > 254 || !EMAIL.matcher(normalized).matches()) {
-            throw new BusinesStoreException("Email com formato inválido");
+            throw new BusinessStoreException("Email com formato inválido");
         }
 
         return normalized;

@@ -12,7 +12,7 @@ import dev.arcanus.api_store.modules.store.entities.Loja;
 import dev.arcanus.api_store.loja.repository.LojaRepository;
 import dev.arcanus.api_store.peca.entity.Peca;
 import dev.arcanus.api_store.peca.repository.PecaRepository;
-import dev.arcanus.api_store.usuario.entity.Papel;
+import dev.arcanus.api_store.modules.auth.value_objects.Role;
 import dev.arcanus.api_store.usuario.entity.Usuario;
 import dev.arcanus.api_store.usuario.repository.UsuarioRepository;
 import org.junit.jupiter.api.Test;
@@ -62,7 +62,7 @@ class RepositoriosBaseTest {
         Peca peca = pecas.saveAndFlush(peca(catalogo, categoria, "BL-001"));
 
         assertThat(loja.getId()).isNotNull();
-        assertThat(usuario.getPapel()).isEqualTo(Papel.LOJISTA);
+        assertThat(usuario.getPapel()).isEqualTo(Role.LOJISTA);
         assertThat(cliente.getTelefone()).isEqualTo("+5561999990000");
         assertThat(catalogo.getComissao()).isEqualByComparingTo(new BigDecimal("15.00"));
         assertThat(catalogo.getStatus()).isNotNull();
@@ -144,7 +144,7 @@ class RepositoriosBaseTest {
         usuario.setNome("Lojista");
         usuario.setEmail(email);
         usuario.setSenhaHash("hash");
-        usuario.setPapel(Papel.LOJISTA);
+        usuario.setPapel(Role.LOJISTA);
         return usuario;
     }
 

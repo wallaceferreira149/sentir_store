@@ -6,7 +6,7 @@ import dev.arcanus.api_store.loja.LojaService;
 import dev.arcanus.api_store.modules.store.entities.Loja;
 import dev.arcanus.api_store.usuario.dto.UsuarioRequest;
 import dev.arcanus.api_store.usuario.dto.UsuarioResponse;
-import dev.arcanus.api_store.usuario.entity.Papel;
+import dev.arcanus.api_store.modules.auth.value_objects.Role;
 import dev.arcanus.api_store.usuario.entity.Usuario;
 import dev.arcanus.api_store.usuario.repository.UsuarioRepository;
 import org.springframework.data.domain.Sort;
@@ -47,7 +47,7 @@ public class UsuarioService {
         if (usuarios.existsByEmailIgnoreCase(email)) {
             throw new RegraNegocioException("email-duplicado", "Já existe um usuário com este e-mail.");
         }
-        if (request.papel() == Papel.LOJISTA && request.lojaId() == null) {
+        if (request.papel() == Role.LOJISTA && request.lojaId() == null) {
             throw new RegraNegocioException("loja-obrigatoria", "Usuário LOJISTA exige uma loja.");
         }
 
