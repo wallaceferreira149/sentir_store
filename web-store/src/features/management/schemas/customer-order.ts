@@ -88,7 +88,7 @@ export const customerOrderRowSchema = z.object({
 	notes: z.string().nullable(),
 
 	// Agregados (calculados no backend, não refaça no frontend)
-	itensCount: z.number().int().nonnegative(),
+	itemsCount: z.number().int().nonnegative(),
 	totalQuantity: z.number().int().nonnegative(),
 	statusSummary: z.partialRecord(
 		OrderItemsStatusSchema,
@@ -140,7 +140,7 @@ export const customerOrderListQuerySchema = z.object({
 		.default(20),
 	sortBy: z.enum(CUSTOMER_ORDER_SORT_FIELDS).default("orderAt"),
 	sortDir: z.enum(["asc", "desc"]).default("desc"),
-	search: z.string().trim().max(100).optional(),
+	search: z.coerce.string().trim().max(100).optional().catch(undefined),
 	itemStatus: z.array(OrderItemsStatusSchema).default([]),
 	paymentStatus: z.array(paymentStatusSchema).default([]),
 	channel: z.array(channelSchema).default([]),
@@ -157,3 +157,15 @@ export type CustomerOrderListQuery = z.infer<
 export type SortField = (typeof CUSTOMER_ORDER_SORT_FIELDS)[number];
 export const isSortField = (v: string): v is SortField =>
 	(CUSTOMER_ORDER_SORT_FIELDS as readonly string[]).includes(v);
+
+export const DEFAULT_LIST_QUERY = {
+	page: 0,
+	pageSize: 20,
+	sortBy: "orderAt",
+	sortDir: "desc",
+	itemsStatus: [],
+	paymentStatus: [],
+	channel: [],
+	overdueOnly: false,
+	hideFinished: true,
+} as const;
