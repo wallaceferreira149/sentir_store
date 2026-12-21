@@ -1,3 +1,5 @@
+import { CustomerOrdersTable } from "../../components/customer-orders-data-table/customer-orders-table";
+
 export function CustomerOrdersPage() {
 	return (
 		<div className="container space-y-6 py-6">
