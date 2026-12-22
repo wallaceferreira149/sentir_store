@@ -48,9 +48,9 @@ public class Money {
     }
 
     public Money subtract(Money other) {
-        if (other.cents > this.cents) {
-            throw new BusinessStoreException("O resultado da subtração não pode ser negativo");
-        }
+//        if (other.cents > this.cents) {
+//            throw new BusinessStoreException("O resultado da subtração não pode ser negativo");
+//        }
         return new Money(this.cents - other.cents);
     }
 

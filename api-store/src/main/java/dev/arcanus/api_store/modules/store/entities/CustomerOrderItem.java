@@ -129,18 +129,26 @@ public class CustomerOrderItem extends BaseEntity {
     public String getColor() { return this.color; }
     public String getSize() { return this.size; }
     public String getNotes() { return this.notes; }
-    public String getUnitCost() { return this.unitCost.toString(); }
-    public String getUnitPrice() { return this.unitPrice.toString(); }
-    public String getDiscount() { return this.discount.toString(); }
+    public Money getUnitCost() { return this.unitCost; }
+    public Money getUnitPrice() { return this.unitPrice; }
+    public Money getDiscount() { return this.discount; }
     public Money getTotalPrice() { return this.totalPrice; }
     public BigDecimal getCommissionPercent() { return this.commissionPercent; }
     public String getOrderItemStatus() { return this.status.toString(); }
     public OrderItemStatus getStatus() { return this.status; }
     public Money getFreightShare() { return this.freightShare; }
+    public Instant getConfirmedAt() { return confirmedAt; }
+    public Instant getPromisedAt()  { return promisedAt; }
+    public Instant getDeliveredAt() { return deliveredAt; }
 
     // ---------- consultas ----------
     public boolean matches(Product product, String color, String size) {
+        var c = color != null ? color.strip() : product.getColor();
+        var s = size != null ? size.strip() : product.getSize();
         return this.product.equals(product) && this.color.equals(color) && this.size.equals(size);
+    }
+    public Money profit() {
+        return getTotalPrice().subtract(unitCost.multiply(quantity));
     }
 
     // ---------- Mundanças permitidas enquanto a ordem estiver em rascunho ----------
@@ -228,6 +236,7 @@ public class CustomerOrderItem extends BaseEntity {
         return unitPrice.multiply(quantity);
     }
 
+    //TODO: Reduzir a quantidade pode deixar o desconto maior que o total
     private void recalculateTotal() {
         this.totalPrice = grossTotal().subtract(discount);
     }

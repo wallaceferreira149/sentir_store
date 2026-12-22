@@ -220,7 +220,7 @@ public class CustomerOrder extends BaseEntity {
     }
 
     public Money totalProfit() {
-        return totalPrice().add(totalFreight());
+        return sum(activeItems(), CustomerOrderItem::profit);
     }
 
     public int totalQuantity() {
