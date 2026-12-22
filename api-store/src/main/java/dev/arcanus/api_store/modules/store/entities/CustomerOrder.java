@@ -33,7 +33,7 @@ public class CustomerOrder extends BaseEntity {
     private Store store;
 
     //será que cascate all é uma boa ideia?
-    @ManyToOne(fetch = FetchType.LAZY, optional = false, cascade = CascadeType.ALL)
+    @ManyToOne(fetch = FetchType.LAZY, optional = false)
     @JoinColumn(name = "customer_id", nullable = false, updatable = false)
     private Customer customer;
 
@@ -49,6 +49,8 @@ public class CustomerOrder extends BaseEntity {
     @Column(length = NOTES_MAX)
     private String notes;
 
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "user_id", nullable = false)
     private User createdBy;
 
     @OneToMany(mappedBy = "order", cascade = CascadeType.ALL, orphanRemoval = true)

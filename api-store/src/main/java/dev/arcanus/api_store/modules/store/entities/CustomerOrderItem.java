@@ -7,6 +7,7 @@ import dev.arcanus.api_store.modules.store.value_objects.CustomerOrderChannel;
 import dev.arcanus.api_store.modules.store.value_objects.Money;
 import dev.arcanus.api_store.modules.store.value_objects.OrderItemStatus;
 import jakarta.persistence.*;
+import org.hibernate.annotations.CreationTimestamp;
 
 import java.math.BigDecimal;
 import java.time.Instant;
@@ -26,7 +27,7 @@ public class CustomerOrderItem extends BaseEntity {
     @JoinColumn(name = "order_id", nullable = false)
     private CustomerOrder order;
 
-    @ManyToOne(fetch = FetchType.EAGER, optional = false)
+    @ManyToOne(fetch = FetchType.LAZY, optional = false)
     @JoinColumn(name = "product_id", nullable = false)
     private Product product;
 
@@ -80,6 +81,8 @@ public class CustomerOrderItem extends BaseEntity {
     @Column(name = "order_status", nullable = false)
     private OrderItemStatus status = OrderItemStatus.DRAFT;     //preparar entidade para que os status possam ser escolhidos pelo admin
 
+    @CreationTimestamp
+    @Column(nullable = false, updatable = false)
     private Instant createdAt;
 
     private Instant orderAt;
@@ -90,15 +93,14 @@ public class CustomerOrderItem extends BaseEntity {
 
     private Instant deliveredAt;
 
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "created_by_id", nullable = false)
     private User createdBy;
 
     // ---------- Metadados ----------
 
     @Column(length = NOTES_MAX)
     private String notes;
-
-    @Enumerated(EnumType.STRING)
-    private CustomerOrderChannel channel;
 
     // ---------- Criação ----------
 

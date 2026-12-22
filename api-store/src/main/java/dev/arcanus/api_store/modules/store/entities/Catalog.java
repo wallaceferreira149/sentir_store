@@ -27,7 +27,8 @@ public class Catalog extends BaseEntity {
     @JoinColumn(name = "store_id", nullable = false, updatable = false)
     private Store store;
 
-    //
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "manufacturer_id", nullable = false, updatable = false)
     private Manufacturer manufacturer;
 
     @Column(nullable = false, length = NAME_MAX)
