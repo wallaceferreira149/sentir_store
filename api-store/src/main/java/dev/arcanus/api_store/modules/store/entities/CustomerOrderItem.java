@@ -162,23 +162,26 @@ public class CustomerOrderItem extends BaseEntity {
 
     // ---------- Transições de status ----------
 
-    public void confirm(Instant now) {
+    void confirm(Instant now) {
         transitionTo(OrderItemStatus.CONFIRMED);
         this.confirmedAt = now;
     }
 
-    public void markOrdered() { transitionTo(OrderItemStatus.ORDERED);}
-    public void markShipped() { transitionTo(OrderItemStatus.SHIPPED);}
-    public void markReceived() { transitionTo(OrderItemStatus.RECEIVED);}
+    void markOrdered(Instant now) {
+        transitionTo(OrderItemStatus.ORDERED);
+        this.orderAt = now;
+    }
+    void markShipped() { transitionTo(OrderItemStatus.SHIPPED);}
+    void markReceived() { transitionTo(OrderItemStatus.RECEIVED);}
 
-    public void deliver(Instant now) {
+    void deliver(Instant now) {
         transitionTo(OrderItemStatus.DELIVERED);
         this.deliveredAt = now;
     }
 
-    public void cancel() { transitionTo(OrderItemStatus.CANCELLED);}
+    void cancel() { transitionTo(OrderItemStatus.CANCELLED);}
 
-    public void promiseFor(Instant promisedAt) {
+    void promiseFor(Instant promisedAt) {
         if (status.isTerminal()) throw new BusinessStoreException("Item já finalizado");
         this.promisedAt = promisedAt;
     }

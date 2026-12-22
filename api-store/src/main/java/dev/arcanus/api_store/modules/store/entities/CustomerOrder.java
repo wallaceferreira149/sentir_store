@@ -4,10 +4,7 @@ import dev.arcanus.api_store.domain.entities.BaseEntity;
 import dev.arcanus.api_store.domain.exceptions.BusinessStoreException;
 import dev.arcanus.api_store.modules.auth.entites.User;
 import dev.arcanus.api_store.modules.store.utils.TextNormalizer;
-import dev.arcanus.api_store.modules.store.value_objects.CustomerOrderChannel;
-import dev.arcanus.api_store.modules.store.value_objects.Money;
-import dev.arcanus.api_store.modules.store.value_objects.OrderItemStatus;
-import dev.arcanus.api_store.modules.store.value_objects.PaymentMethod;
+import dev.arcanus.api_store.modules.store.value_objects.*;
 import jakarta.persistence.*;
 
 import java.time.Instant;
@@ -15,6 +12,7 @@ import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
 import java.util.Objects;
+import java.util.function.Consumer;
 import java.util.function.Function;
 
 @Entity
@@ -58,6 +56,10 @@ public class CustomerOrder extends BaseEntity {
 
     @OneToMany(mappedBy = "order", cascade = CascadeType.ALL)
     private List<CustomerOrderPayment> payments = new ArrayList<>();
+
+    @Enumerated(EnumType.STRING)
+    @Column(nullable = false, length = 20)
+    private PaymentStatus paymentStatus = PaymentStatus.NOT_DUE;
 
     protected CustomerOrder() {}
 
@@ -122,23 +124,30 @@ public class CustomerOrder extends BaseEntity {
 
     // ---------- Fluxo do pedido ----------
 
-    //cliente autoriza todos os items em rascunho DRAFT -> CONFIRMED
+    // cliente autoriza todos os itens em rascunho: DRAFT -> CONFIRMED
     public void confirmAll(Instant now) {
-        var drafts = items.stream().filter(item -> item.getStatus() == OrderItemStatus.DRAFT).toList();
+        var drafts = items.stream().filter(i -> i.getStatus() == OrderItemStatus.DRAFT).toList();
         if (drafts.isEmpty()) {
             throw new BusinessStoreException("Não há itens em rascunho para confirmar");
         }
-        drafts.forEach(item -> item.confirm(now));
+        drafts.forEach(i -> i.confirm(now));
+        refreshPaymentStatus(); // uma única vez, depois de todos
     }
 
     public void confirmItem(CustomerOrderItem item, Instant now) {
-        requiredOwned(item);
-        item.confirm(now);
+        change(item, i -> i.confirm(now));
     }
 
-    public void cancelItem(CustomerOrderItem item) {
-        requiredOwned(item);
-        item.cancel();
+    public void markItemOrdered(CustomerOrderItem item, Instant now) {
+        change(item, i -> i.markOrdered(now));
+    }
+
+    public void markItemShipped(CustomerOrderItem item) {
+        change(item, CustomerOrderItem::markShipped);
+    }
+
+    public void markItemReceived(CustomerOrderItem item) {
+        change(item, CustomerOrderItem::markReceived);
     }
 
     public void deliverItem(CustomerOrderItem item, Instant now) {
@@ -147,17 +156,53 @@ public class CustomerOrder extends BaseEntity {
             throw new BusinessStoreException("O item ainda não chegou à loja");
         }
         if (!isSettled()) {
-            throw new BusinessStoreException("A cliente possuí saldo em aberto de: " + outstandingBalance());
+            throw new BusinessStoreException("A cliente possui saldo em aberto de: " + outstandingBalance());
         }
         item.deliver(now);
+    }
+
+    public void cancelItem(CustomerOrderItem item) {
+        change(item, CustomerOrderItem::cancel);
+    }
+
+    public void assignItemFreight(CustomerOrderItem item, Money share) {
+        change(item, i -> i.assignFreightShare(share));
+    }
+
+    public void promiseItem(CustomerOrderItem item, Instant promisedAt) {
+        change(item, i -> i.promiseFor(promisedAt));
+    }
+
+    private void change(CustomerOrderItem item, Consumer<CustomerOrderItem> action) {
+        requiredOwned(item);
+        action.accept(item);
+        refreshPaymentStatus();
     }
 
     // ---------- Registro manual de pagamento ----------
     public CustomerOrderPayment registerPayment(Money amount, PaymentMethod method,
                                                 Instant paidAt, String note, User createdBy) {
-        var payment = CustomerOrderPayment.of(this, amount, method, paidAt, note, by);
+        var payment = CustomerOrderPayment.of(this, amount, method, paidAt, note, createdBy);
         payments.add(payment);
+        refreshPaymentStatus();
         return payment;
+    }
+
+    // a ordem dos if importa para a definição do status
+    private void refreshPaymentStatus() {
+        var due = amountDue();
+        var paid = amountPaid();
+
+        if (due.isZero() && paid.isZero()) {
+            paymentStatus = PaymentStatus.NOT_DUE; //O cliente não deve nada pois não existe valor cobrado ou pago
+        } else if (!due.isGraterThan(paid)) {
+            paymentStatus = PaymentStatus.SETTLED; // cliente pagou mais que devia, assim sua conta está paga
+        } else if (paid.isZero()) {
+            paymentStatus = PaymentStatus.PENDING; // cliente está devendo e não pagou
+        } else {
+            paymentStatus = PaymentStatus.PARTIAL;
+        }
+
     }
 
     // ---------- valores ----------
@@ -241,5 +286,6 @@ public class CustomerOrder extends BaseEntity {
     public CustomerOrderChannel getChannel() { return channel; }
     public Instant getOrderAt() { return orderAt; }
     public String getNotes() { return notes; }
+    public PaymentStatus getPaymentStatus() { return paymentStatus; }
 
 }
