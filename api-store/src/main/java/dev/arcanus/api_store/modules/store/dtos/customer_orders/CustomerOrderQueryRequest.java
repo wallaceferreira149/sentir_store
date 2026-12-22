@@ -1,8 +1,11 @@
 package dev.arcanus.api_store.modules.store.dtos.customer_orders;
 
+import dev.arcanus.api_store.modules.store.value_objects.CustomerOrderChannel;
 import dev.arcanus.api_store.modules.store.value_objects.OrderItemStatus;
+import dev.arcanus.api_store.modules.store.value_objects.PaymentStatus;
 import jakarta.validation.constraints.*;
 
+import java.time.LocalDate;
 import java.util.List;
 
 public record CustomerOrderQueryRequest(
@@ -24,15 +27,17 @@ public record CustomerOrderQueryRequest(
         @Size(max = 120, message = "termo de busca muito longo")
         String search,
         @Size(max = 20, message = "muitos filtros de status de items")
-        List<OrderItemStatus> itemsStatus,
+        List<OrderItemStatus> itemstatus,
         @Size(max = 20, message = "muitos filtros de status de pagamento")
-        List<String> paymentStatus,
+        List<PaymentStatus> paymentStatus,
         @Size(max = 5, message = "muitos filtros de canal de vendas")
-        List<String> channel,
+        List<CustomerOrderChannel> channel,
         @Positive(message = "o ID do catalogo deve ser positivo")
         Long catalogId,
         Boolean overdueOnly,
-        Boolean hideFinished
+        Boolean hideFinished,
+        LocalDate orderedFrom,
+        LocalDate orderedTo
 ) {
     public static final int DEFAULT_PAGE = 0;
     public static final int DEFAULT_PAGE_SIZE = 20;
@@ -45,9 +50,11 @@ public record CustomerOrderQueryRequest(
         sortBy = (sortBy == null || sortBy.isBlank()) ? DEFAULT_SORT_BY : sortBy.trim();
         sortDir = (sortDir == null || sortDir.isBlank()) ? DEFAULT_SORT_DIR : sortDir.trim().toLowerCase();
         search = (search == null || search.isBlank()) ? null : search.trim();
-        itemsStatus = itemsStatus == null ? List.of() : List.copyOf(itemsStatus);
+        itemstatus = itemstatus == null ? List.of() : List.copyOf(itemstatus);
         paymentStatus = paymentStatus == null ? List.of() : List.copyOf(paymentStatus);
         channel = channel == null ? List.of() : List.copyOf(channel);
+        overdueOnly = false;
+        hideFinished = true;
     }
 
     public CustomerOrderQueryRequest() {
