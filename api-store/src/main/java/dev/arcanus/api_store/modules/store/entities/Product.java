@@ -9,9 +9,7 @@ import jakarta.validation.OverridesAttribute;
 import org.apache.catalina.User;
 
 import java.math.BigDecimal;
-import java.util.ArrayList;
-import java.util.List;
-import java.util.Objects;
+import java.util.*;
 
 @Entity
 @Table(
@@ -44,11 +42,21 @@ public class Product extends BaseEntity {
     @Column(nullable = false, length = NAME_MAX)
     private String name;
 
-    @Column(nullable = false, length = COLOR_MAX)
-    private String color;
+    @ManyToMany
+    @JoinTable(
+            name = "product_color_options",
+            joinColumns = @JoinColumn(name = "product_id"),
+            inverseJoinColumns = @JoinColumn(name = "color_option_id")
+    )
+    private Set<ColorOption> colors = new LinkedHashSet<>();
 
-    @Column(nullable = false, length = SIZE_MAX)
-    private String size;
+    @ManyToMany
+    @JoinTable(
+            name = "product_size_options",
+            joinColumns = @JoinColumn(name = "product_id"),
+            inverseJoinColumns = @JoinColumn(name = "size_option_id")
+    )
+    private Set<SizeOption> sizes = new LinkedHashSet<>();
 
     @Embedded
     @AttributeOverride(name = "cost_in_cents", column = @Column(name = "cost_in_cents"))
@@ -103,6 +111,7 @@ public class Product extends BaseEntity {
     public Catalog getCatalog() { return catalog; }
     public ProductCategory getCategory() { return category; }
     public String getCode() { return code; }
+    public String getName() { return name; }
     public String getColor() { return color; }
     public String getSize() { return size; }
     public Money getCost() { return cost; }

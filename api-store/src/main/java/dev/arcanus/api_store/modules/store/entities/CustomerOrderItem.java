@@ -48,11 +48,14 @@ public class CustomerOrderItem extends BaseEntity {
 
     // ---------- Pedido do cliente ----------
 
-    @Column(length = COLOR_MAX, nullable = false)
+    @ManyToOne(fetch = FetchType.LAZY)
+    private ColorOption colorOption;
+
+    @Column(nullable = false)
     private String color;
 
     @Column(length = SIZE_MAX, nullable = false)
-    private String size;
+    private SizeOption size;
 
     @Column(nullable = false)
     private int quantity;
