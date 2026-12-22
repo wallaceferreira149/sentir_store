@@ -2,6 +2,7 @@ package dev.arcanus.api_store.modules.store.entities;
 
 import dev.arcanus.api_store.domain.entities.BaseEntity;
 import dev.arcanus.api_store.domain.exceptions.BusinessStoreException;
+import dev.arcanus.api_store.modules.auth.entites.User;
 import dev.arcanus.api_store.modules.store.utils.TextNormalizer;
 import dev.arcanus.api_store.modules.store.value_objects.Money;
 import dev.arcanus.api_store.modules.store.value_objects.PaymentMethod;

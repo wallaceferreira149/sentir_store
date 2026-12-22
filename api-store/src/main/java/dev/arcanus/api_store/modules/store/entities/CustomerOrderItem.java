@@ -238,7 +238,7 @@ public class CustomerOrderItem extends BaseEntity {
     }
 
     private void snapshotPriceFrom(Product product) {
-        this.unitCost = product.getCostInCents();
+        this.unitCost = product.getCost();
         this.commissionPercent = product.getComissionPercent();
         this.unitPrice = unitCost.add(unitCost.percentage(commissionPercent));
     }
