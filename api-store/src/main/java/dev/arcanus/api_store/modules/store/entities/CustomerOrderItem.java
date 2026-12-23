@@ -47,16 +47,19 @@ public class CustomerOrderItem extends BaseEntity {
     @Column(nullable = false, precision = 5, scale = 2)
     private BigDecimal commissionPercent;
 
-    // ---------- Pedido do cliente ----------
-
-    @ManyToOne(fetch = FetchType.LAZY)
+    @ManyToOne(fetch = FetchType.LAZY, optional = false)
+    @JoinColumn(name = "color_option_id", nullable = false)
     private ColorOption colorOption;
 
     @Column(nullable = false)
     private String color;
 
-    @Column(length = SIZE_MAX, nullable = false)
-    private SizeOption size;
+    @ManyToOne(fetch = FetchType.LAZY, optional = false)
+    @JoinColumn(name = "size_option_id", nullable = false)
+    private SizeOption sizeOption;
+
+    @Column(nullable = false)
+    private String size;
 
     @Column(nullable = false)
     private int quantity;
@@ -108,7 +111,7 @@ public class CustomerOrderItem extends BaseEntity {
 
     public static CustomerOrderItem draft(
             CustomerOrder order, Product product,
-            int quantity, String color, String size, String notes,
+            int quantity, ColorOption colorOption, SizeOption sizeOption, String notes,
             User createdBy
     ) {
         var item = new CustomerOrderItem();
@@ -116,39 +119,26 @@ public class CustomerOrderItem extends BaseEntity {
         item.product = Objects.requireNonNull(product, "O produto solicitado é obrigatório");
         item.createdBy = createdBy;
         item.productCode = product.getCode();
-        item.color = limited(color != null ? color : product.getColor(), COLOR_MAX, "cor");
-        item.size = limited(size != null ? size : product.getSize(), SIZE_MAX, "tamanho");
+        item.colorOption = colorOption;
+        item.color = colorOption.getLabel();
+        item.sizeOption = sizeOption;
+        item.size = sizeOption.getLabel();
         item.notes = notes == null ? null : limited(notes, NOTES_MAX, "observação");
         item.snapshotPriceFrom(product);
         item.changeQuantity(quantity);
         return item;
     }
 
-    // ---------- getters ----------
 
-    public String getProductCode() { return this.productCode; }
-    public int getQuantity() { return this.quantity; }
-    public String getColor() { return this.color; }
-    public String getSize() { return this.size; }
-    public String getNotes() { return this.notes; }
-    public Money getUnitCost() { return this.unitCost; }
-    public Money getUnitPrice() { return this.unitPrice; }
-    public Money getDiscount() { return this.discount; }
-    public Money getTotalPrice() { return this.totalPrice; }
-    public BigDecimal getCommissionPercent() { return this.commissionPercent; }
-    public String getOrderItemStatus() { return this.status.toString(); }
-    public OrderItemStatus getStatus() { return this.status; }
-    public Money getFreightShare() { return this.freightShare; }
-    public Instant getConfirmedAt() { return confirmedAt; }
-    public Instant getPromisedAt()  { return promisedAt; }
-    public Instant getDeliveredAt() { return deliveredAt; }
 
     // ---------- consultas ----------
-    public boolean matches(Product product, String color, String size) {
-        var c = color != null ? color.strip() : product.getColor();
-        var s = size != null ? size.strip() : product.getSize();
-        return this.product.equals(product) && this.color.equals(color) && this.size.equals(size);
+    public boolean matches(Product product, ColorOption colorOption, SizeOption sizeOption) {
+        return Objects.equals(this.product, product)
+                && Objects.equals(this.colorOption, colorOption)
+                && Objects.equals(this.sizeOption, sizeOption)
+        ;
     }
+
     public Money profit() {
         return getTotalPrice().subtract(unitCost.multiply(quantity));
     }
@@ -164,10 +154,13 @@ public class CustomerOrderItem extends BaseEntity {
         recalculateTotal();
     }
 
-    public void changeVariant(String color, String size) {
+    public void changeVariant(ColorOption colorOption, SizeOption sizeOption) {
         requireDraft("alterar cor/tamanho");
-        this.color = limited(color, COLOR_MAX, "cor");
-        this.size = limited(size, SIZE_MAX, "tamanho");
+        product.requireOffers(colorOption, sizeOption);
+        this.colorOption = Objects.requireNonNull(colorOption);
+        this.sizeOption = Objects.requireNonNull(sizeOption);
+        this.color = colorOption.getLabel();
+        this.size = sizeOption.getLabel();
     }
 
     // ---------- Transições de status ----------
@@ -266,5 +259,25 @@ public class CustomerOrderItem extends BaseEntity {
         }
         this.status = next;
     }
+
+    // ---------- getters ----------
+
+    public String getProductCode() { return this.productCode; }
+    public Product getProduct() { return this.product; }
+    public int getQuantity() { return this.quantity; }
+    public String getColor() { return this.color; }
+    public String getSize() { return this.size; }
+    public String getNotes() { return this.notes; }
+    public Money getUnitCost() { return this.unitCost; }
+    public Money getUnitPrice() { return this.unitPrice; }
+    public Money getDiscount() { return this.discount; }
+    public Money getTotalPrice() { return this.totalPrice; }
+    public BigDecimal getCommissionPercent() { return this.commissionPercent; }
+    public String getOrderItemStatus() { return this.status.toString(); }
+    public OrderItemStatus getStatus() { return this.status; }
+    public Money getFreightShare() { return this.freightShare; }
+    public Instant getConfirmedAt() { return confirmedAt; }
+    public Instant getPromisedAt()  { return promisedAt; }
+    public Instant getDeliveredAt() { return deliveredAt; }
 
 }

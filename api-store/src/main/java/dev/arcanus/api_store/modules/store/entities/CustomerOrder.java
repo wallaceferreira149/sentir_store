@@ -90,7 +90,7 @@ public class CustomerOrder extends BaseEntity {
     // ---------- Escolha de itens pelo cliente ----------
 
     public CustomerOrderItem addItem(
-            Product product, int quantity, String color, String size,
+            Product product, int quantity, ColorOption colorOption, SizeOption sizeOption,
             String notes, User createdBy
     ) {
         Objects.requireNonNull(product, "O produto é obrigatório");
@@ -101,9 +101,11 @@ public class CustomerOrder extends BaseEntity {
             throw new BusinessStoreException("O produto não está ativo");
         }
 
+        product.requireOffers(colorOption, sizeOption);
+
         var existing = items.stream()
                 .filter(
-                        item -> item.getStatus() == OrderItemStatus.DRAFT && item.matches(product, color, size))
+                        item -> item.getStatus() == OrderItemStatus.DRAFT && item.matches(product, colorOption, sizeOption))
                 .findFirst();
         if (existing.isPresent()) {
             var item = existing.get();
@@ -111,7 +113,7 @@ public class CustomerOrder extends BaseEntity {
             return item;
         }
 
-        var item = CustomerOrderItem.draft(this, product, quantity, color, size, notes, createdBy);
+        var item = CustomerOrderItem.draft(this, product, quantity, colorOption, sizeOption, notes, createdBy);
         items.add(item);
         return item;
     }
