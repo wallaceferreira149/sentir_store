@@ -21,7 +21,7 @@ public class Store extends BaseEntity {
 
     // levar o @cnpj para o DTO
     @CNPJ(format = CNPJ.Format.ALPHANUMERIC, message = "CNPJ inválido")
-    @Column(nullable = false, length = 14, unique = true)
+    @Column(length = 14, unique = true)
     private String cnpj;
 
     @Embedded
@@ -46,9 +46,7 @@ public class Store extends BaseEntity {
         changePixKey(pixKey);
     }
 
-    public String getName() {
-        return this.name;
-    }
+    // ------------- Comportamento -------------
 
     public void rename(String name) {
         if (name == null || name.isBlank()) {
@@ -57,8 +55,8 @@ public class Store extends BaseEntity {
         this.name = normalizeText(name);
     }
 
-    public String getCnpj() {
-        return cnpj;
+    public void changePixKey(String pixKey) {
+        this.pixKey = PixKey.normalizeOrNull(pixKey);
     }
 
     public void changeCnpj(String cnpj)
@@ -74,45 +72,42 @@ public class Store extends BaseEntity {
         this.cnpj = cnpjNormalized;
     }
 
-    public String getAddress() {
-        return this.address.format();
-    }
-
     public void changeAddress(Address newAddress) {
         this.address = Objects.requireNonNull(newAddress, "Endereço é obrigatório");
 
-    }
-
-    public String getPhone() {
-        return this.phone.formatted();
     }
 
     public void changePhone(String phone) {
         this.phone = Phone.ofNullable(phone);
     }
 
+    // ------------- Consultas -------------
     public String getWhatsappLink() {
         if (this.phone == null) {
             return null;
         }
-        return "https://wa.me/" + this.phone;
-    }
-
-    public String getPixKey() {
-        return this.pixKey;
-    }
-
-    public void changePixKey(String pixKey) {
-        this.pixKey = PixKey.normalizeOrNull(pixKey);
-    }
-
-    private static String normalizeText(String text) {
-        return text.strip().replaceAll("\\s+", " ");
+        return "https://wa.me/" + this.phone.getE164().substring(1);
     }
 
     public long nextOrderNumber() {
         return ++lastOrderNumber;
     }
+    // ------------- internos -------------
 
+    private static String normalizeText(String text) {
+        return text.strip().replaceAll("\\s+", " ");
+    }
+
+
+    // ------------- getters -------------
+    public String getName() {
+        return this.name;
+    }
+    public String getPixKey() { return this.pixKey; }
+    public String getCnpj() { return this.cnpj == null ? null : this.cnpj; }
+    public String getPhone() { return this.phone == null ? null : this.phone.formatted(); }
+    public String getAddress() {
+        return this.address == null ? null : this.address.format();
+    }
 
 }
