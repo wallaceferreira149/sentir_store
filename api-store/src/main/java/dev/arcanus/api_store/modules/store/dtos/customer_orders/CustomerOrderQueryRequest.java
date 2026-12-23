@@ -1,6 +1,5 @@
 package dev.arcanus.api_store.modules.store.dtos.customer_orders;
 
-import dev.arcanus.api_store.modules.store.value_objects.CustomerOrderChannel;
 import dev.arcanus.api_store.modules.store.value_objects.OrderItemStatus;
 import dev.arcanus.api_store.modules.store.value_objects.PaymentStatus;
 import jakarta.validation.constraints.*;
@@ -11,32 +10,44 @@ import java.util.List;
 public record CustomerOrderQueryRequest(
         @Min(value = 0, message = "o valor da página não pode ser negativo")
         Integer page,
+
         @Positive(message = "o tamanho da página deve ser um número positivo")
         @Max(value = 50, message = "o máximo de items por página é 50")
         Integer pageSize,
+
         @Pattern(
                 regexp = "^(orderAt|code|customerName|totalPriceCents|outstandingBalanceCents|nextPromisedAt|profitCents)$",
                 message = "campo de ordenação inválido"
         )
         String sortBy,
+
         @Pattern(
                 regexp = "(?i)asc|desc",
                 message = "a direção de ordenação deve ser asc ou desc"
         )
         String sortDir,
+
         @Size(max = 120, message = "termo de busca muito longo")
         String search,
+
         @Size(max = 20, message = "muitos filtros de status de items")
         List<OrderItemStatus> itemstatus,
+
         @Size(max = 20, message = "muitos filtros de status de pagamento")
         List<PaymentStatus> paymentStatus,
-        @Size(max = 5, message = "muitos filtros de canal de vendas")
-        List<CustomerOrderChannel> channel,
+
         @Positive(message = "o ID do catalogo deve ser positivo")
         Long catalogId,
+
+        @Positive(message = "o ID do fabricante deve ser positivo")
+        Long manufacturerId,
+
         Boolean overdueOnly,
+
         Boolean hideFinished,
+
         LocalDate orderedFrom,
+
         LocalDate orderedTo
 ) {
     public static final int DEFAULT_PAGE = 0;
@@ -52,9 +63,8 @@ public record CustomerOrderQueryRequest(
         search = (search == null || search.isBlank()) ? null : search.trim();
         itemstatus = itemstatus == null ? List.of() : List.copyOf(itemstatus);
         paymentStatus = paymentStatus == null ? List.of() : List.copyOf(paymentStatus);
-        channel = channel == null ? List.of() : List.copyOf(channel);
-        overdueOnly = false;
-        hideFinished = true;
+        overdueOnly = overdueOnly != null && overdueOnly;
+        hideFinished = hideFinished == null || hideFinished;
     }
 
     public CustomerOrderQueryRequest() {
@@ -66,8 +76,10 @@ public record CustomerOrderQueryRequest(
                 null,
                 List.of(),
                 List.of(),
-                List.of(),
                 null,
+                null,
+                false,
+                true,
                 null,
                 null
         );
