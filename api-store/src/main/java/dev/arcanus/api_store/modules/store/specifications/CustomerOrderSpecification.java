@@ -1,11 +1,6 @@
-package dev.arcanus.api_store.modules.store.copyboard;
+package dev.arcanus.api_store.modules.store.specifications;
 
-
-import dev.arcanus.api_store.modules.store.entities.Catalog;
-import dev.arcanus.api_store.modules.store.entities.Customer;
-import dev.arcanus.api_store.modules.store.entities.CustomerOrder;
-import dev.arcanus.api_store.modules.store.entities.CustomerOrderItem;
-import dev.arcanus.api_store.modules.store.entities.Product;
+import dev.arcanus.api_store.modules.store.entities.*;
 import dev.arcanus.api_store.modules.store.value_objects.OrderItemStatus;
 import dev.arcanus.api_store.modules.store.value_objects.PaymentStatus;
 import jakarta.persistence.criteria.Join;
@@ -18,13 +13,9 @@ import java.time.Instant;
 import java.time.LocalDate;
 import java.time.ZoneOffset;
 import java.util.List;
-/*
-2. CustomerOrderSpecification.java
-Pontos importantes para prestar atenção enquanto digita:
-- Spring Data JPA 4.0 (do seu Spring Boot 4.2.0): Specification.where(null) não é mais permitido. Use Specification.unrestricted() como ponto de partida.
-- Filtros em CustomerOrderItem (catalogId, manufacturerId, itemstatus): se você usar root.join("items"), um pedido com 3 itens do mesmo catálogo aparece 3 vezes e quebra o Page. Usando query.subquery(Long.class) + cb.exists(subquery), o SQL filtra os pedidos que possuem pelo menos um item correspondente, sem duplicar linhas.
- */
-public final class CustomerOrderSpecification {
+import java.util.Locale;
+
+public class CustomerOrderSpecification {
 
     private CustomerOrderSpecification() {}
 
@@ -36,12 +27,12 @@ public final class CustomerOrderSpecification {
         if (search == null || search.isBlank()) {
             return Specification.unrestricted();
         }
-        String pattern = "%" + search.trim().toLowerCase() + "%";
+        String pattern = "%" + search.strip().toLowerCase(Locale.ROOT) + "%";
+
         return (root, query, cb) -> {
             Join<CustomerOrder, Customer> customer = root.join("customer");
             return cb.or(
-                    cb.like(cb.lower(root.get("code")), pattern),
-                    cb.like(cb.lower(customer.get("name")), pattern)
+                    cb.like(cb.lower(root.get("code")), pattern)
             );
         };
     }
@@ -57,11 +48,12 @@ public final class CustomerOrderSpecification {
         if (from == null && to == null) {
             return Specification.unrestricted();
         }
+
         return (root, query, cb) -> {
             Predicate predicate = cb.conjunction();
             if (from != null) {
                 Instant start = from.atStartOfDay(ZoneOffset.UTC).toInstant();
-                predicate = cb.and(predicate, cb.greaterThanOrEqualTo(root.get("orderAt"), start));
+                predicate = cb.and(predicate, cb.greaterThan(root.get("orderAt"), start));
             }
             if (to != null) {
                 Instant endExclusive = to.plusDays(1).atStartOfDay(ZoneOffset.UTC).toInstant();
@@ -76,6 +68,7 @@ public final class CustomerOrderSpecification {
         if (catalogId == null) {
             return Specification.unrestricted();
         }
+
         return (root, query, cb) -> {
             Subquery<Long> sub = query.subquery(Long.class);
             Root<CustomerOrderItem> item = sub.from(CustomerOrderItem.class);
@@ -95,6 +88,7 @@ public final class CustomerOrderSpecification {
         if (manufacturerId == null) {
             return Specification.unrestricted();
         }
+
         return (root, query, cb) -> {
             Subquery<Long> sub = query.subquery(Long.class);
             Root<CustomerOrderItem> item = sub.from(CustomerOrderItem.class);
@@ -114,6 +108,7 @@ public final class CustomerOrderSpecification {
         if (statuses == null || statuses.isEmpty()) {
             return Specification.unrestricted();
         }
+
         return (root, query, cb) -> {
             Subquery<Long> sub = query.subquery(Long.class);
             Root<CustomerOrderItem> item = sub.from(CustomerOrderItem.class);
@@ -132,17 +127,18 @@ public final class CustomerOrderSpecification {
         if (!Boolean.TRUE.equals(hideFinished)) {
             return Specification.unrestricted();
         }
+
         return (root, query, cb) -> {
             Subquery<Long> sub = query.subquery(Long.class);
             Root<CustomerOrderItem> item = sub.from(CustomerOrderItem.class);
             sub.select(cb.literal(1L))
                     .where(
                             cb.equal(item.get("order"), root),
-                            cb.not(item.get("status").in(
+                            cb.not(item.get("status")).in(
                                     OrderItemStatus.DELIVERED,
                                     OrderItemStatus.CANCELLED,
                                     OrderItemStatus.RETURNED
-                            ))
+                            )
                     );
             return cb.exists(sub);
         };
@@ -153,6 +149,7 @@ public final class CustomerOrderSpecification {
         if (!Boolean.TRUE.equals(overdueOnly)) {
             return Specification.unrestricted();
         }
+
         return (root, query, cb) -> {
             Subquery<Long> sub = query.subquery(Long.class);
             Root<CustomerOrderItem> item = sub.from(CustomerOrderItem.class);
@@ -160,13 +157,19 @@ public final class CustomerOrderSpecification {
                     .where(
                             cb.equal(item.get("order"), root),
                             cb.lessThan(item.get("promisedAt"), now),
-                            cb.not(item.get("status").in(
+                            cb.not(item.get("status")).in(
                                     OrderItemStatus.DELIVERED,
                                     OrderItemStatus.CANCELLED,
                                     OrderItemStatus.RETURNED
-                            ))
+                            )
                     );
             return cb.exists(sub);
         };
     }
+
+
+
+
+
+
 }
