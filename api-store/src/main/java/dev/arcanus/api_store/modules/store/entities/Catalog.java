@@ -21,8 +21,6 @@ public class Catalog extends BaseEntity {
 
     public static final int NAME_MAX = 160;
 
-    private static final BigDecimal ONE_HUNDRED = BigDecimal.valueOf(100);
-
     @ManyToOne(fetch = FetchType.LAZY, optional = false)
     @JoinColumn(name = "store_id", nullable = false, updatable = false)
     private Store store;
@@ -49,12 +47,11 @@ public class Catalog extends BaseEntity {
 
     protected Catalog() {}
 
-    public Catalog(Store store, Manufacturer manufacturer, String name, ValidityPeriod validity, BigDecimal comissionPercent) {
+    public Catalog(Store store, Manufacturer manufacturer, String name, ValidityPeriod validity) {
         this.store = Objects.requireNonNull(store, "O catálogo deve pertencer a uma loja");
         this.manufacturer = Objects.requireNonNull(manufacturer, "O fabricante é obrigatório");
         this.validity = Objects.requireNonNull(validity, "A validade do catálogo é obrigatória");
         rename(name);
-        this.comissionPercent = normalizeComission(comissionPercent);
     }
 
     public void rename(String name) {
@@ -125,7 +122,6 @@ public class Catalog extends BaseEntity {
     public Manufacturer getManufacturer() { return manufacturer; }
     public String getName() { return name; }
     public ValidityPeriod getValidity() { return validity; }
-    public BigDecimal getComissionPercent() { return comissionPercent; }
     public int getMinimumPieces() { return minimumPieces; }
     public CatalogDeadlines getDeadlines() { return deadlines; }
     public CatalogStatus getStatus() { return status; }
@@ -137,15 +133,5 @@ public class Catalog extends BaseEntity {
         }
     }
 
-    private static BigDecimal normalizeComission(BigDecimal percent) {
-        if (percent == null) {
-            throw new BusinessStoreException("A comissão é obrigatória");
-        }
 
-        if (percent.signum() < 0 || percent.compareTo(ONE_HUNDRED) > 0) {
-            throw new BusinessStoreException("A comissão deve estar entre 0 e 100%");
-        }
-
-        return percent.setScale(2, RoundingMode.HALF_UP);
-    }
 }

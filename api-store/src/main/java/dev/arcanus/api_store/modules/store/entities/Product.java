@@ -19,6 +19,7 @@ import jakarta.persistence.Table;
 import jakarta.persistence.UniqueConstraint;
 
 import java.math.BigDecimal;
+import java.math.RoundingMode;
 import java.util.Collections;
 import java.util.LinkedHashSet;
 import java.util.Objects;
@@ -38,6 +39,8 @@ public class Product extends BaseEntity {
     public static final int NAME_MAX = 100;
     public static final int PHOTO_KEY_MAX = 255;
     public static final int NOTES_MAX = 255;
+    private static final BigDecimal ONE_HUNDRED = BigDecimal.valueOf(100);
+
 
     // Mantidos temporariamente para ChoiceRecord/CustomerOrderItem.
     // O ideal é mover esses limites para ColorOption/SizeOption.
@@ -57,6 +60,9 @@ public class Product extends BaseEntity {
 
     @Column(nullable = false, length = NAME_MAX)
     private String name;
+
+    @Column(nullable = false)
+    private BigDecimal comissionPercent = new BigDecimal("15.00");
 
     @ManyToMany
     @JoinTable(
@@ -104,11 +110,12 @@ public class Product extends BaseEntity {
 
     protected Product() {}
 
-    public Product(Catalog catalog, ProductCategory category, User createdBy, String name) {
+    public Product(Catalog catalog, ProductCategory category, User createdBy, String name, BigDecimal comissionPercent) {
         this.catalog = Objects.requireNonNull(catalog, "O catálogo é obrigatório");
         this.createdBy = createdBy;
         changeName(name);
         recategorize(category);
+
     }
 
     // ---------- opções de cor e tamanho ----------
@@ -199,6 +206,12 @@ public class Product extends BaseEntity {
         this.name = TextNormalizer.requiredText(name, "Nome do produto", NAME_MAX);
     }
 
+    public void changeComssionPercent(BigDecimal comission) {
+        catalog.requireDraft();
+        this.comissionPercent = normalizeComission(comission);
+
+    }
+
     public void recategorize(ProductCategory category) {
         Objects.requireNonNull(category, "A categoria é obrigatória");
         if (!category.belongsTo(catalog.getStore())) {
@@ -266,6 +279,20 @@ public class Product extends BaseEntity {
             throw new BusinessStoreException("O produto ainda não tem custo definido");
         }
         return cost.add(cost.percentage(effectiveComissionPercent()));
+    }
+
+    // ---------- getters ----------
+
+    private static BigDecimal normalizeComission(BigDecimal percent) {
+        if (percent == null) {
+            throw new BusinessStoreException("A comissão é obrigatória");
+        }
+
+        if (percent.signum() < 0 || percent.compareTo(ONE_HUNDRED) > 0) {
+            throw new BusinessStoreException("A comissão deve estar entre 0 e 100%");
+        }
+
+        return percent.setScale(2, RoundingMode.HALF_UP);
     }
 
     // ---------- getters ----------
