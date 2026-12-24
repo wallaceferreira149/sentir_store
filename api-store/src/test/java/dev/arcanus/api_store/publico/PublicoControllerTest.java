@@ -1,11 +1,12 @@
 package dev.arcanus.api_store.publico;
 
 import com.jayway.jsonpath.JsonPath;
-import dev.arcanus.api_store.auth.TokenService;
+import dev.arcanus.api_store.legacy.auth.TokenService;
+import dev.arcanus.api_store.legacy.cliente.Telefone;
 import dev.arcanus.api_store.modules.store.entities.Cliente;
-import dev.arcanus.api_store.cliente.entity.ClienteSessao;
-import dev.arcanus.api_store.cliente.repository.ClienteRepository;
-import dev.arcanus.api_store.cliente.repository.ClienteSessaoRepository;
+import dev.arcanus.api_store.legacy.cliente.entity.ClienteSessao;
+import dev.arcanus.api_store.legacy.cliente.repository.ClienteRepository;
+import dev.arcanus.api_store.legacy.cliente.repository.ClienteSessaoRepository;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -154,7 +155,7 @@ class PublicoControllerTest {
     @Test
     void sessaoExpiradaRetorna401() throws Exception {
         Cliente cliente = clientes.findByLojaIdAndTelefone(
-                lojaId, dev.arcanus.api_store.cliente.Telefone.normalizar(telefone)).orElseThrow();
+                lojaId, Telefone.normalizar(telefone)).orElseThrow();
 
         ClienteSessao sessao = new ClienteSessao();
         sessao.setCliente(cliente);

@@ -1,9 +1,9 @@
 package dev.arcanus.api_store.catalogo;
 
 import com.jayway.jsonpath.JsonPath;
-import dev.arcanus.api_store.auth.TokenService;
-import dev.arcanus.api_store.catalogo.entity.CatalogoLink;
-import dev.arcanus.api_store.catalogo.repository.CatalogoLinkRepository;
+import dev.arcanus.api_store.legacy.auth.TokenService;
+import dev.arcanus.api_store.legacy.catalogo.entity.CatalogoLink;
+import dev.arcanus.api_store.legacy.catalogo.repository.CatalogoLinkRepository;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;

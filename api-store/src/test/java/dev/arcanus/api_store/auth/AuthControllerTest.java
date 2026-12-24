@@ -2,10 +2,10 @@ package dev.arcanus.api_store.auth;
 
 import com.jayway.jsonpath.JsonPath;
 import dev.arcanus.api_store.modules.store.entities.Loja;
-import dev.arcanus.api_store.loja.repository.LojaRepository;
+import dev.arcanus.api_store.legacy.loja.repository.LojaRepository;
 import dev.arcanus.api_store.modules.auth.value_objects.Role;
-import dev.arcanus.api_store.usuario.entity.Usuario;
-import dev.arcanus.api_store.usuario.repository.UsuarioRepository;
+import dev.arcanus.api_store.legacy.usuario.entity.Usuario;
+import dev.arcanus.api_store.legacy.usuario.repository.UsuarioRepository;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;

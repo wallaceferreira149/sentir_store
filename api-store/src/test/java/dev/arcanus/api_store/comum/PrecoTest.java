@@ -1,5 +1,6 @@
 package dev.arcanus.api_store.comum;
 
+import dev.arcanus.api_store.legacy.comum.Preco;
 import org.junit.jupiter.api.Test;
 
 import java.math.BigDecimal;

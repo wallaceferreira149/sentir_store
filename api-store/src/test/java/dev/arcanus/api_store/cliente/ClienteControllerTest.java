@@ -1,10 +1,11 @@
 package dev.arcanus.api_store.cliente;
 
 import com.jayway.jsonpath.JsonPath;
+import dev.arcanus.api_store.legacy.cliente.CodigoAcessoService;
 import dev.arcanus.api_store.modules.store.entities.Cliente;
-import dev.arcanus.api_store.cliente.repository.ClienteRepository;
+import dev.arcanus.api_store.legacy.cliente.repository.ClienteRepository;
 import dev.arcanus.api_store.modules.store.entities.Loja;
-import dev.arcanus.api_store.loja.repository.LojaRepository;
+import dev.arcanus.api_store.legacy.loja.repository.LojaRepository;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
