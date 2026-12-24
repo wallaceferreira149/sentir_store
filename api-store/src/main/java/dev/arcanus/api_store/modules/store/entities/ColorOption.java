@@ -18,14 +18,14 @@ import java.util.Objects;
 )
 public class ColorOption extends BaseEntity {
 
-    private final static int LABEL_MAX = 60;
+    public final static int COLOR_LABEL_MAX = 60;
     private final static int SLUG_MAX = 60;
 
     @ManyToOne(fetch = FetchType.LAZY, optional = false)
     @JoinColumn(name = "store_id", nullable = false, updatable = false)
     private Store store;
 
-    @Column(nullable = false, length = LABEL_MAX)
+    @Column(nullable = false, length = ColorOption.COLOR_LABEL_MAX)
     private String label;
 
     @Column(nullable = false, length = SLUG_MAX)
@@ -47,7 +47,7 @@ public class ColorOption extends BaseEntity {
 
     // ------------- Comportamento -------------
     public void rename(String newLabel) {
-        String normalized = TextNormalizer.requiredText(newLabel, "Cor", LABEL_MAX);
+        String normalized = TextNormalizer.requiredText(newLabel, "Cor", ColorOption.COLOR_LABEL_MAX);
         String newSlug = slugfy(normalized);
 
         this.label = normalized;

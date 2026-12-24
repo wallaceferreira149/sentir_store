@@ -18,14 +18,14 @@ import java.util.Objects;
 )
 public class SizeOption extends BaseEntity {
 
-        private final static int LABEL_MAX = 20;
+        public final static int SIZE_LABEL_MAX = 20;
         private final static int SLUG_MAX = 20;
 
         @ManyToOne(fetch = FetchType.LAZY, optional = false)
         @JoinColumn(name = "store_id", nullable = false, updatable = false)
         private Store store;
 
-        @Column(nullable = false, length = LABEL_MAX)
+        @Column(nullable = false, length = SIZE_LABEL_MAX)
         private String label;
 
         @Column(nullable = false, length = SLUG_MAX)
@@ -47,7 +47,7 @@ public class SizeOption extends BaseEntity {
 
         // ------------- Comportamento -------------
         public void rename(String label) {
-                String normalized = TextNormalizer.requiredUpperCase(label, "Tamanho", LABEL_MAX);
+                String normalized = TextNormalizer.requiredUpperCase(label, "Tamanho", SIZE_LABEL_MAX);
             this.slug = slugfy(normalized);
                 this.label = normalized;
         }

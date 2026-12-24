@@ -121,7 +121,7 @@ public class Customer extends BaseEntity {
         if (!product.belongsTo(this.store)) {
             throw new BusinessStoreException("A peça não pertence à loja desse cliente");
         }
-        recentChoices.add(ChoiceRecord.from(product, chosenAt);
+        recentChoices.add(ChoiceRecord.from(product, chosenAt));
         trimHisyory();
     }
 
@@ -129,7 +129,7 @@ public class Customer extends BaseEntity {
         return PreferenceProfile.form(recentChoices);
     }
 
-    public Optional<String> preferredSize(int limit) {
+    public List<String> preferredSize(int limit) {
         return preferenceProfile().favoriteColors(limit);
     }
 

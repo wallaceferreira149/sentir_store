@@ -1,7 +1,9 @@
 package dev.arcanus.api_store.modules.store.value_objects;
 
+import dev.arcanus.api_store.modules.store.entities.ColorOption;
 import dev.arcanus.api_store.modules.store.entities.Product;
 import dev.arcanus.api_store.modules.store.entities.ProductCategory;
+import dev.arcanus.api_store.modules.store.entities.SizeOption;
 import dev.arcanus.api_store.modules.store.utils.TextNormalizer;
 import jakarta.persistence.*;
 
@@ -15,21 +17,21 @@ public class ChoiceRecord {
     @JoinColumn(name = "category_id", nullable = false)
     private ProductCategory category;
 
-    @Column(name = "garment_size", nullable = false, length =  Product.SIZE_MAX)
-    private String size;
+    @Column(name = "product_size_option", nullable = false)
+    private SizeOption sizeOption;
 
-    @Column(name = "garment_color", length =  Product.COLOR_MAX)
-    private String color;
+    @Column(name = "product_color_option", nullable = false)
+    private ColorOption colorOption;
 
     @Column(nullable = false)
     private Instant chosenAt;
 
     protected ChoiceRecord() {}
 
-    public ChoiceRecord(ProductCategory category, String size, String color, Instant chosenAt) {
+    private ChoiceRecord(ProductCategory category, SizeOption size, ColorOption color, Instant chosenAt) {
         this.category = Objects.requireNonNull(category, "Categoria é obrigatória");
-        this.size = normalizeSize(size);
-        this.color = normalizeColor(color);
+        this.sizeOption = Objects.requireNonNull(sizeOption, "A opção de tamanho é obrigatória");
+        this.colorOption = Objects.requireNonNull(colorOption, "A opção de cor é obrigatória");
         this.chosenAt = Objects.requireNonNull(chosenAt, "Data da escolha é obrigatória");
     }
 
@@ -41,14 +43,6 @@ public class ChoiceRecord {
     public static ChoiceRecord from(Product product, Instant chosenAt) {
         Objects.requireNonNull(product, "A peça é obrigatória");
         return new ChoiceRecord(product.getCategory(), product.getSize(), product.getColor(), chosenAt);
-    }
-
-    public static String normalizeSize(String size) {
-        return TextNormalizer.requiredUpperCase(size, "Tamanho", Product.SIZE_MAX);
-    }
-
-    public static String normalizeColor(String color) {
-        return TextNormalizer.optionalLowerCase(color, "Cor", Product.COLOR_MAX);
     }
 
     @Override

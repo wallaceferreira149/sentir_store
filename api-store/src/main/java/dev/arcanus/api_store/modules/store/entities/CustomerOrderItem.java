@@ -9,9 +9,13 @@ import dev.arcanus.api_store.modules.store.value_objects.OrderItemStatus;
 import jakarta.persistence.*;
 import org.hibernate.annotations.CreationTimestamp;
 
+import java.awt.*;
 import java.math.BigDecimal;
 import java.time.Instant;
 import java.util.Objects;
+
+import static dev.arcanus.api_store.modules.store.entities.ColorOption.COLOR_LABEL_MAX;
+import static dev.arcanus.api_store.modules.store.entities.SizeOption.SIZE_LABEL_MAX;
 
 @Entity
 @Table(name = "customer_orders_items")
@@ -51,14 +55,14 @@ public class CustomerOrderItem extends BaseEntity {
     @JoinColumn(name = "color_option_id", nullable = false)
     private ColorOption colorOption;
 
-    @Column(nullable = false)
+    @Column(nullable = false, length = COLOR_LABEL_MAX)
     private String color;
 
     @ManyToOne(fetch = FetchType.LAZY, optional = false)
     @JoinColumn(name = "size_option_id", nullable = false)
     private SizeOption sizeOption;
 
-    @Column(nullable = false)
+    @Column(nullable = false, length = SIZE_LABEL_MAX)
     private String size;
 
     @Column(nullable = false)
@@ -265,7 +269,9 @@ public class CustomerOrderItem extends BaseEntity {
     public String getProductCode() { return this.productCode; }
     public Product getProduct() { return this.product; }
     public int getQuantity() { return this.quantity; }
+    public ColorOption getColorOption() { return this.colorOption; }
     public String getColor() { return this.color; }
+    public SizeOption getSizeOption() { return this.sizeOption; }
     public String getSize() { return this.size; }
     public String getNotes() { return this.notes; }
     public Money getUnitCost() { return this.unitCost; }
