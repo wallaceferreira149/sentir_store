@@ -39,9 +39,9 @@ public class PurchaseOrder extends BaseEntity {
 
     protected PurchaseOrder() {}
 
-    private PurchaseOrder() {
-
-    }
+//    private PurchaseOrder() {
+//
+//    }
 
     public void place(Instant plaidAt) {
         if (totalPieces() < )
