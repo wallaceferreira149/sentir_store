@@ -8,6 +8,7 @@ import java.math.BigDecimal;
 import java.math.RoundingMode;
 import java.text.NumberFormat;
 import java.util.Locale;
+import java.util.Objects;
 
 @Embeddable
 public class Money {
@@ -15,7 +16,8 @@ public class Money {
     @Column(nullable = false)
     private long cents;
 
-    protected Money() {}
+    protected Money() {
+    }
 
     private Money(long cents) {
         if (cents < 0) {
@@ -24,12 +26,16 @@ public class Money {
         this.cents = cents;
     }
 
-    public static Money zero() { return new Money(0L); }
+    public static Money zero() {
+        return new Money(0L);
+    }
 
-    public static Money ofCents(long cents) { return new Money(cents); }
+    public static Money ofCents(long cents) {
+        return new Money(cents);
+    }
 
     public static Money of(BigDecimal reais) {
-        if (reais == null ) {
+        if (reais == null) {
             throw new BusinessStoreException("O valor é obrigatório");
         }
         try {
@@ -40,6 +46,7 @@ public class Money {
     }
 
     public Money add(Money other) {
+        Objects.requireNonNull(other, "O valor do calculo é obrigatório");
         try {
             return new Money(Math.addExact(this.cents, other.cents));
         } catch (ArithmeticException e) {
@@ -48,14 +55,20 @@ public class Money {
     }
 
     public Money subtract(Money other) {
+        Objects.requireNonNull(other, "O valor do calculo é obrigatório");
 //        if (other.cents > this.cents) {
 //            throw new BusinessStoreException("O resultado da subtração não pode ser negativo");
 //        }
         return new Money(this.cents - other.cents);
     }
 
+    public Money subtractOrZero(Money other) {
+        Objects.requireNonNull(other, "O valor do calculo é obrigatório");
+        return other.cents >= this.cents ? zero() : new Money(this.cents - other.cents);
+    }
+
     public Money multiply(int factor) {
-        if (factor < 0 ) {
+        if (factor < 0) {
             throw new BusinessStoreException("O fator de multiplicação não pode ser negativo");
         }
         try {
@@ -77,13 +90,16 @@ public class Money {
         return new Money(result);
     }
 
-    public boolean isNegative() { return this.cents < 0; }
+    public boolean isNegative() {
+        return this.cents < 0;
+    }
 
     public boolean isZero() {
         return this.cents == 0;
     }
 
-    public boolean isGraterThan(Money other) {
+    public boolean isGreaterThan(Money other) {
+        Objects.requireNonNull(other, "O valor para comparação é obrigatório");
         return this.cents > other.cents;
     }
 

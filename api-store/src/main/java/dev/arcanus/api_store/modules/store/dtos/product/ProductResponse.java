@@ -1,11 +1,10 @@
-package dev.arcanus.api_store.legacy.peca.dto;
-
-import dev.arcanus.api_store.legacy.peca.entity.Peca;
+package dev.arcanus.api_store.modules.store.dtos.product;
 
 import java.time.Instant;
 import java.util.UUID;
 
-public record PecaResponse(
+// TODO: refatorar no modulo ADMIN
+public record ProductResponse(
         UUID id,
         UUID catalogoId,
         String codigo,
@@ -16,18 +15,4 @@ public record PecaResponse(
         Long custo,
         String fotoUrl,
         Instant criadoEm) {
-
-    public static PecaResponse de(Peca peca, String fotoUrl) {
-        return new PecaResponse(
-                peca.getId(),
-                peca.getCatalogo().getId(),
-                peca.getCodigo(),
-                peca.getCor(),
-                peca.getTamanho(),
-                peca.getCategoria().getId(),
-                peca.getCategoria().getNome(),
-                peca.getCusto(),
-                fotoUrl,
-                peca.getCriadoEm());
-    }
 }

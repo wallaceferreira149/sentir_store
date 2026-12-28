@@ -59,6 +59,8 @@ export function CustomerOrdersTable() {
 	const from = total === 0 ? 0 : query.page * query.pageSize + 1;
 	const to = Math.min((query.page + 1) * query.pageSize, total);
 
+	console.log({ data, error, isPending, isError });
+
 	return (
 		<div className="space-y-4">
 			{/* Próxima etapa: barra de filtros e menu de colunas */}

@@ -1,0 +1,23 @@
+meta {
+  name: Ordenação por código e por nome do cliente
+  type: http
+  seq: 2
+}
+
+get {
+  url: {{baseUrl}}{{customer-orders}}?storeId={{storeId}}&page=0&pageSize=10&sortBy=customerName&sortDir=asc
+  body: none
+  auth: inherit
+}
+
+params:query {
+  storeId: {{storeId}}
+  page: 0
+  pageSize: 10
+  sortBy: customerName
+  sortDir: asc
+}
+
+settings {
+  encodeUrl: true
+}

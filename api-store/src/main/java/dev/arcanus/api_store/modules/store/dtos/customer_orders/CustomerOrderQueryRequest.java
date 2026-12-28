@@ -16,7 +16,7 @@ public record CustomerOrderQueryRequest(
         Integer pageSize,
 
         @Pattern(
-                regexp = "^(orderAt|code|customerName|totalPriceCents|outstandingBalanceCents|nextPromisedAt|profitCents)$",
+                regexp = "^(orderAt|code|customerName)$",
                 message = "campo de ordenação inválido"
         )
         String sortBy,
@@ -31,7 +31,7 @@ public record CustomerOrderQueryRequest(
         String search,
 
         @Size(max = 20, message = "muitos filtros de status de items")
-        List<OrderItemStatus> itemstatus,
+        List<OrderItemStatus> itemsStatus,
 
         @Size(max = 20, message = "muitos filtros de status de pagamento")
         List<PaymentStatus> paymentStatus,
@@ -61,7 +61,7 @@ public record CustomerOrderQueryRequest(
         sortBy = (sortBy == null || sortBy.isBlank()) ? DEFAULT_SORT_BY : sortBy.trim();
         sortDir = (sortDir == null || sortDir.isBlank()) ? DEFAULT_SORT_DIR : sortDir.trim().toLowerCase();
         search = (search == null || search.isBlank()) ? null : search.trim();
-        itemstatus = itemstatus == null ? List.of() : List.copyOf(itemstatus);
+        itemsStatus = itemsStatus == null ? List.of() : List.copyOf(itemsStatus);
         paymentStatus = paymentStatus == null ? List.of() : List.copyOf(paymentStatus);
         overdueOnly = overdueOnly != null && overdueOnly;
         hideFinished = hideFinished == null || hideFinished;

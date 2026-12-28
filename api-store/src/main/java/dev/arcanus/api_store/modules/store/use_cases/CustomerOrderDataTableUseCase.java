@@ -5,6 +5,7 @@ import dev.arcanus.api_store.modules.store.entities.CustomerOrder;
 import dev.arcanus.api_store.modules.store.entities.CustomerOrderItem;
 import dev.arcanus.api_store.modules.store.repositories.CustomerOrderRepository;
 import dev.arcanus.api_store.modules.store.specifications.CustomerOrderSpecification;
+import dev.arcanus.api_store.modules.store.value_objects.OrderItemStatus;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
@@ -32,9 +33,10 @@ public class CustomerOrderDataTableUseCase {
     @Transactional(readOnly = true)
     public CustomerOrderPageResponse execute(Long storeId, CustomerOrderQueryRequest query) {
         // TODO: storeid tem que vir do usuário autenticado e nao do frontend
+        var safeQuery = query != null ? query : new CustomerOrderQueryRequest();
 
-        Pageable pageable = buildPageable(query);
-        Specification<CustomerOrder> spec = buildSpecification(storeId, query);
+        Pageable pageable = buildPageable(safeQuery);
+        Specification<CustomerOrder> spec = buildSpecification(storeId, safeQuery);
 
         Page<CustomerOrder> page = repository.findAll(spec, pageable);
 
@@ -53,7 +55,9 @@ public class CustomerOrderDataTableUseCase {
 
     private Pageable buildPageable(CustomerOrderQueryRequest query) {
         int page = query.page() != null && query.page() >= 0 ? query.page() : 0;
-        int pageSize = query.pageSize() != null && query.pageSize() >= 0 ? query.pageSize() : 20;
+        int pageSize = query.pageSize() != null && query.pageSize() >= 1 && query.pageSize() <= 50
+                ? query.pageSize()
+                : CustomerOrderQueryRequest.DEFAULT_PAGE_SIZE;
 
         Sort.Direction direction = Sort.Direction.fromString(query.sortDir());
         String sortProperty = switch (query.sortBy()) {
@@ -61,7 +65,7 @@ public class CustomerOrderDataTableUseCase {
             case "customerName" -> "customer.name";
             default -> "orderAt";
         };
-        return PageRequest.of(query.page(), query.pageSize(), Sort.by(direction, sortProperty));
+        return PageRequest.of(page, pageSize, Sort.by(direction, sortProperty));
     }
 
     private Specification<CustomerOrder> buildSpecification(Long storeId, CustomerOrderQueryRequest query) {
@@ -70,8 +74,9 @@ public class CustomerOrderDataTableUseCase {
                 .and(CustomerOrderSpecification.search(query.search()))
                 .and(CustomerOrderSpecification.hasPaymentStatusIn(query.paymentStatus()))
                 .and(CustomerOrderSpecification.orderedBetween(query.orderedFrom(), query.orderedTo()))
+                .and(CustomerOrderSpecification.hasItemInCatalog(query.catalogId()))
                 .and(CustomerOrderSpecification.hasItemFromManufacturer(query.manufacturerId()))
-                .and(CustomerOrderSpecification.hasItemWithStatusIn(query.itemstatus()))
+                .and(CustomerOrderSpecification.hasItemWithStatusIn(query.itemsStatus()))
                 .and(CustomerOrderSpecification.hideFinished(query.hideFinished()))
                 .and(CustomerOrderSpecification.overdueOnly(query.overdueOnly(), Instant.now()));
     }
@@ -93,7 +98,9 @@ public class CustomerOrderDataTableUseCase {
                 ));
 
         Instant nextPromisedAt = orderItems.stream()
-                .filter(item -> !item.getStatus().isTerminal())
+                .filter(item -> !item.getStatus().isTerminal()
+                        && item.getStatus() != OrderItemStatus.DELIVERED
+                )
                 .map(CustomerOrderItem::getPromisedAt)
                 .filter(Objects::nonNull)
                 .min(Comparator.naturalOrder())
@@ -123,7 +130,6 @@ public class CustomerOrderDataTableUseCase {
                 order.getPaymentStatus().name(),
                 order.totalProfit().toCents(),
                 itemsRows
-
         );
     }
 
@@ -137,6 +143,8 @@ public class CustomerOrderDataTableUseCase {
                 product.getName(),
                 catalog.getId(),
                 catalog.getName(),
+                catalog.getManufacturer().getName(),
+                catalog.getManufacturer().getId(),
                 product.getPhotoKey(),
                 item.getColor(),
                 item.getSize(),

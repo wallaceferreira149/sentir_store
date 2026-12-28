@@ -19,13 +19,13 @@ public enum OrderItemStatus {
     public boolean canTransitionTo(OrderItemStatus next) {
         if (next == null) return false;
         return switch (this) {
-            case DRAFT             -> next == CONFIRMED || next == CANCELLED;
-            case CONFIRMED         -> next == ORDERED || next == CANCELLED;
-            case ORDERED           -> next == SHIPPED;   // cancelar aqui é decisão de negócio
-            case SHIPPED           -> next == RECEIVED;
-            case RECEIVED          -> next == READY_TO_DELIVERY;
+            case DRAFT -> next == CONFIRMED || next == CANCELLED;
+            case CONFIRMED -> next == ORDERED || next == CANCELLED;
+            case ORDERED -> next == SHIPPED;   // cancelar aqui é decisão de negócio
+            case SHIPPED -> next == RECEIVED;
+            case RECEIVED -> next == READY_TO_DELIVERY;
             case READY_TO_DELIVERY -> next == DELIVERED;
-            case DELIVERED         -> next == RETURNED;
+            case DELIVERED -> next == RETURNED;
             case CANCELLED, RETURNED -> false;
         };
     }
@@ -49,5 +49,7 @@ public enum OrderItemStatus {
         return this == DRAFT || this == CONFIRMED;
     }
 
-    public boolean isBillable() { return this == ORDERED || this == SHIPPED || this == RECEIVED || this == DELIVERED; }
+    public boolean isBillable() {
+        return this == ORDERED || this == SHIPPED || this == RECEIVED || this == READY_TO_DELIVERY || this == DELIVERED;
+    }
 }

@@ -11,7 +11,7 @@ public record CustomerOrderRowResponse(
         String channel,
         Instant orderedAt,
         String notes,
-        Integer itensCount,
+        Integer itemsCount,
         Integer totalQuantity,
         Map<String, Integer> statusSummary,
         Instant nextPromisedAt,

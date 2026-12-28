@@ -11,11 +11,13 @@ export const ORDER_ITEMS_STATUS = [
 	"ORDERED",
 	"SHIPPED",
 	"RECEIVED",
+	"READY_TO_DELIVERY",
 	"DELIVERED",
 	"CANCELLED",
+	"RETURNED",
 ] as const;
-export const OrderItemsStatusSchema = z.enum(ORDER_ITEMS_STATUS);
-export type OrderItemsStatus = z.infer<typeof OrderItemsStatusSchema>;
+export const orderItemsStatusSchema = z.enum(ORDER_ITEMS_STATUS);
+export type OrderItemsStatus = z.infer<typeof orderItemsStatusSchema>;
 
 export const ORDER_ITEM_STATUS_LABEL: Record<OrderItemsStatus, string> = {
 	DRAFT: "Rascunho",
@@ -23,7 +25,9 @@ export const ORDER_ITEM_STATUS_LABEL: Record<OrderItemsStatus, string> = {
 	ORDERED: "Pedido feito ao fabricante",
 	SHIPPED: "Expedido para loja",
 	RECEIVED: "Recebido na loja",
+	READY_TO_DELIVERY: "Pronto para entrega",
 	DELIVERED: "Entregue ao cliente",
+	RETURNED: "Devolvido",
 	CANCELLED: "Cancelado",
 };
 
@@ -55,11 +59,11 @@ export const PAYMENT_STATUS_LABEL: Record<PaymentStatus, string> = {
 export const customerOrderItemRowSchema = z.object({
 	id: idSchema,
 	productId: idSchema,
-	productCode: z.string().nullable(),
+	productCode: z.string().nullable().default(null),
 	productName: z.string(),
 	catalogId: idSchema,
 	catalogName: z.string(),
-	photoUrl: z.string().nullable(),
+	photoUrl: z.string().nullable().default(null),
 	color: z.string(),
 	size: z.string(),
 	quantity: z.number().int().positive(),
@@ -67,11 +71,11 @@ export const customerOrderItemRowSchema = z.object({
 	discountCents: centsSchema,
 	totalPriceCents: centsSchema,
 	freightPriceCents: centsSchema,
-	status: OrderItemsStatusSchema,
-	notes: z.string().nullable(),
-	confirmedAt: isoDateTimeSchema.nullable(),
-	promisedAt: isoDateTimeSchema.nullable(),
-	deliveredAt: isoDateTimeSchema.nullable(),
+	status: orderItemsStatusSchema,
+	notes: z.string().nullable().default(null),
+	confirmedAt: isoDateTimeSchema.nullable().default(null),
+	promisedAt: isoDateTimeSchema.nullable().default(null),
+	deliveredAt: isoDateTimeSchema.nullable().default(null),
 });
 export type CustomerOrderItemRow = z.infer<typeof customerOrderItemRowSchema>;
 
@@ -81,20 +85,20 @@ export const customerOrderRowSchema = z.object({
 	customer: z.object({
 		id: idSchema,
 		name: z.string(),
-		phone: z.string().nullable(),
+		phone: z.string().nullable().default(null),
 	}),
-	channel: channelSchema,
 	orderedAt: isoDateTimeSchema,
-	notes: z.string().nullable(),
+	notes: z.string().nullable().default(null),
+	channel: z.string(),
 
 	// Agregados (calculados no backend, não refaça no frontend)
 	itemsCount: z.number().int().nonnegative(),
 	totalQuantity: z.number().int().nonnegative(),
 	statusSummary: z.partialRecord(
-		OrderItemsStatusSchema,
+		orderItemsStatusSchema,
 		z.number().int().nonnegative(),
 	),
-	nextPromisedAt: isoDateTimeSchema.nullable(), //a menor promessa de entrega entre os itens do pedido
+	nextPromisedAt: isoDateTimeSchema.nullable().default(null), //a menor promessa de entrega entre os itens do pedido
 
 	totalPriceCents: centsSchema,
 	freightPriceCents: centsSchema,
@@ -141,10 +145,10 @@ export const customerOrderListQuerySchema = z.object({
 	sortBy: z.enum(CUSTOMER_ORDER_SORT_FIELDS).default("orderAt"),
 	sortDir: z.enum(["asc", "desc"]).default("desc"),
 	search: z.coerce.string().trim().max(100).optional().catch(undefined),
-	itemStatus: z.array(OrderItemsStatusSchema).default([]),
+	itemsStatus: z.array(orderItemsStatusSchema).default([]),
 	paymentStatus: z.array(paymentStatusSchema).default([]),
-	channel: z.array(channelSchema).default([]),
 	catalogId: z.coerce.number().int().positive().optional(),
+	manufacturerId: z.coerce.number().int().positive().optional(),
 	orderedFrom: z.iso.date().optional(),
 	orderedTo: z.iso.date().optional(),
 	overdueOnly: z.boolean().default(false),
@@ -158,14 +162,5 @@ export type SortField = (typeof CUSTOMER_ORDER_SORT_FIELDS)[number];
 export const isSortField = (v: string): v is SortField =>
 	(CUSTOMER_ORDER_SORT_FIELDS as readonly string[]).includes(v);
 
-export const DEFAULT_LIST_QUERY = {
-	page: 0,
-	pageSize: 20,
-	sortBy: "orderAt",
-	sortDir: "desc",
-	itemsStatus: [],
-	paymentStatus: [],
-	channel: [],
-	overdueOnly: false,
-	hideFinished: true,
-} as const;
+export const DEFAULT_LIST_QUERY: CustomerOrderListQuery =
+	customerOrderListQuerySchema.parse({});

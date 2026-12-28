@@ -1,0 +1,24 @@
+meta {
+  name: Listagem padrão (paginação e ordenação do use case)
+  type: http
+  seq: 1
+}
+
+get {
+  url: {{baseUrl}}{{customer-orders}}?storeId={{storeId}}&page=0&pageSize=20&sortBy=orderAt&sortDir=desc
+  body: none
+  auth: inherit
+}
+
+params:query {
+  storeId: {{storeId}}
+  page: 0
+  pageSize: 20
+  sortBy: orderAt
+  sortDir: desc
+}
+
+settings {
+  encodeUrl: true
+  timeout: 0
+}

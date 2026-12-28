@@ -9,7 +9,7 @@ import { useCallback, useMemo } from "react";
 import {
 	CustomerOrdersKey,
 	fetchCustomerOrders,
-} from "../api/customer-user-api";
+} from "../api/customerOrdersService";
 import {
 	columns,
 	DEFAULT_COLUMN_VISIBILITY,

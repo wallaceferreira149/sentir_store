@@ -4,7 +4,7 @@ import dev.arcanus.api_store.modules.store.value_objects.Phone;
 import jakarta.persistence.AttributeConverter;
 import jakarta.persistence.Converter;
 
-@Converter
+@Converter(autoApply = true)
 public class PhoneConverter implements AttributeConverter<Phone, String> {
 
     @Override

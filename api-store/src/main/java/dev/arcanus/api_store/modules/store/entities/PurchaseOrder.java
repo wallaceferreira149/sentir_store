@@ -22,8 +22,8 @@ public class PurchaseOrder extends BaseEntity {
     @ManyToOne(fetch = FetchType.LAZY, optional = false)
     private Manufacturer manufacturer;
 
-    @OneToMany(mappedBy = "purchaseOrder")
-    private List<CostumerOrderItem> items = new ArrayList<>();
+    @OneToMany
+    private List<CustomerOrder> orders = new ArrayList<>();
 
     @OneToOne(fetch = FetchType.LAZY, cascade = CascadeType.ALL, mappedBy = "purchaseOrder")
     private InboundShipment shipment;
@@ -37,13 +37,14 @@ public class PurchaseOrder extends BaseEntity {
 
     private Instant paidAt;
 
-    protected PurchaseOrder() {}
+    protected PurchaseOrder() {
+    }
 
 //    private PurchaseOrder() {
 //
 //    }
-
-    public void place(Instant plaidAt) {
-        if (totalPieces() < )
-    }
+//
+//    public void place(Instant plaidAt) {
+//        if (totalPieces() < )
+//    }
 }

@@ -1,0 +1,42 @@
+
+### 1. Listagem padrão (paginação e ordenação do use case)
+GET {{baseUrl}}{{customer-orders}}?storeId={{storeId}}&page=0&pageSize=20&sortBy=orderAt&sortDir=desc
+Accept: application/json
+
+### 2. Ordenação por código e por nome do cliente
+GET {{baseUrl}}{{customer-orders}}?storeId={{storeId}}&page=0&pageSize=10&sortBy=customerName&sortDir=asc
+Accept: application/json
+
+### 3. Busca textual (code ou customer.name)
+GET {{baseUrl}}{{customer-orders}}?storeId={{storeId}}&search=PED-001
+Accept: application/json
+
+### 4. Status de pagamento (paymentStatus - lista)
+GET {{baseUrl}}{{customer-orders}}?storeId={{storeId}}&paymentStatus=PENDING&paymentStatus=PARTIAL
+Accept: application/json
+
+### 5. Período do pedido (orderedFrom / orderedTo - LocalDate)
+GET {{baseUrl}}{{customer-orders}}?storeId={{storeId}}&orderedFrom=2026-01-01&orderedTo=2026-12-31
+Accept: application/json
+
+### 6. Filtro por catálogo e fabricante
+GET {{baseUrl}}{{customer-orders}}?storeId={{storeId}}&catalogId=1&manufacturerId=1
+Accept: application/json
+
+### 7. Filtro por status de itens (itemsStatus - lista)
+GET {{baseUrl}}{{customer-orders}}?storeId={{storeId}}&itemsStatus=DRAFT&itemsStatus=CONFIRMED
+Accept: application/json
+
+### 8. Ocultar finalizados (hideFinished)
+GET {{baseUrl}}{{customer-orders}}?storeId={{storeId}}&hideFinished=true
+Accept: application/json
+
+### 9. Apenas atrasados (overdueOnly)
+GET {{baseUrl}}{{customer-orders}}?storeId={{storeId}}&overdueOnly=true
+Accept: application/json
+
+### 10. Cenário combinado (datatable completo)
+GET {{baseUrl}}{{customer-orders}}?storeId={{storeId}}&search=Ana&paymentStatus=PENDING&orderedFrom=2026-11-01&catalogId=2&itemsStatus=DRAFT&hideFinished=true&overdueOnly=true&page=0&pageSize=25&sortBy=code&sortDir=asc
+Accept: application/json
+
+

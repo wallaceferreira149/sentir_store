@@ -11,9 +11,8 @@ export const Route = createFileRoute("/_manage/customer-orders")({
 		middlewares: [
 			stripSearchParams({
 				...DEFAULT_LIST_QUERY,
-				itemStatus: [...DEFAULT_LIST_QUERY.itemsStatus],
+				itemsStatus: [...DEFAULT_LIST_QUERY.itemsStatus],
 				paymentStatus: [...DEFAULT_LIST_QUERY.paymentStatus],
-				channel: [...DEFAULT_LIST_QUERY.channel],
 			}),
 		],
 	},

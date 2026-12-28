@@ -3,13 +3,12 @@ package dev.arcanus.api_store.modules.store.entities;
 import dev.arcanus.api_store.domain.entities.BaseEntity;
 import dev.arcanus.api_store.domain.exceptions.BusinessStoreException;
 import dev.arcanus.api_store.modules.auth.entites.User;
-import dev.arcanus.api_store.modules.store.value_objects.CustomerOrderChannel;
+import dev.arcanus.api_store.modules.store.utils.TextNormalizer;
 import dev.arcanus.api_store.modules.store.value_objects.Money;
 import dev.arcanus.api_store.modules.store.value_objects.OrderItemStatus;
 import jakarta.persistence.*;
 import org.hibernate.annotations.CreationTimestamp;
 
-import java.awt.*;
 import java.math.BigDecimal;
 import java.time.Instant;
 import java.util.Objects;
@@ -22,8 +21,6 @@ import static dev.arcanus.api_store.modules.store.entities.SizeOption.SIZE_LABEL
 public class CustomerOrderItem extends BaseEntity {
 
     private static final int QUANTITY_MAX = 99;
-    private static final int COLOR_MAX = 60;
-    private static final int SIZE_MAX = 20;
     private static final int NOTES_MAX = 60;
     private static final int PRODUCT_CODE_MAX = 20;
 
@@ -111,9 +108,10 @@ public class CustomerOrderItem extends BaseEntity {
 
     // ---------- Criação ----------
 
-    protected CustomerOrderItem() {}
+    protected CustomerOrderItem() {
+    }
 
-    public static CustomerOrderItem draft(
+    static CustomerOrderItem draft(
             CustomerOrder order, Product product,
             int quantity, ColorOption colorOption, SizeOption sizeOption, String notes,
             User createdBy
@@ -121,18 +119,17 @@ public class CustomerOrderItem extends BaseEntity {
         var item = new CustomerOrderItem();
         item.order = Objects.requireNonNull(order, "O pedido do cliente é obrigatório");
         item.product = Objects.requireNonNull(product, "O produto solicitado é obrigatório");
-        item.createdBy = createdBy;
+        item.createdBy = Objects.requireNonNull(createdBy, "O usuário que criou lançou o pedido é obrigatório");
         item.productCode = product.getCode();
-        item.colorOption = colorOption;
+        item.colorOption = Objects.requireNonNull(colorOption, "A opção de cor é obrigatória");
         item.color = colorOption.getLabel();
-        item.sizeOption = sizeOption;
+        item.sizeOption = Objects.requireNonNull(sizeOption, "A opção de tamanho é obrigatória");
         item.size = sizeOption.getLabel();
-        item.notes = notes == null ? null : limited(notes, NOTES_MAX, "observação");
+        item.notes = TextNormalizer.requiredText(notes, "Observação", NOTES_MAX);
         item.snapshotPriceFrom(product);
         item.changeQuantity(quantity);
         return item;
     }
-
 
 
     // ---------- consultas ----------
@@ -140,7 +137,7 @@ public class CustomerOrderItem extends BaseEntity {
         return Objects.equals(this.product, product)
                 && Objects.equals(this.colorOption, colorOption)
                 && Objects.equals(this.sizeOption, sizeOption)
-        ;
+                ;
     }
 
     public Money profit() {
@@ -149,16 +146,20 @@ public class CustomerOrderItem extends BaseEntity {
 
     // ---------- Mundanças permitidas enquanto a ordem estiver em rascunho ----------
 
-    public void changeQuantity(int quantity) {
+    void changeQuantity(int quantity) {
         requireDraft("alterar a quantidade");
         if (quantity < 1 || quantity > QUANTITY_MAX) {
             throw new BusinessStoreException("A quantidade deve estar entre 1 e " + QUANTITY_MAX);
+        }
+        Money newGrossTotal = unitPrice.multiply(quantity);
+        if (discount.isGreaterThan(newGrossTotal)) {
+            throw new BusinessStoreException("A quantidade não pode ser reduzida porque o desconto aplicado supera o novo total. Reduza o desconto");
         }
         this.quantity = quantity;
         recalculateTotal();
     }
 
-    public void changeVariant(ColorOption colorOption, SizeOption sizeOption) {
+    void changeVariant(ColorOption colorOption, SizeOption sizeOption) {
         requireDraft("alterar cor/tamanho");
         product.requireOffers(colorOption, sizeOption);
         this.colorOption = Objects.requireNonNull(colorOption);
@@ -167,34 +168,69 @@ public class CustomerOrderItem extends BaseEntity {
         this.size = sizeOption.getLabel();
     }
 
+    void applyDiscount(Money discount) {
+        requireDraft("aplicar desconto");
+        if (discount == null || discount.isNegative() || discount.isGreaterThan(grossTotal())) {
+            throw new BusinessStoreException("Desconto inválido para este item");
+        }
+
+        this.discount = discount;
+        recalculateTotal();
+    }
+
+    void reprice() {
+        requireDraft("recalcular o preço");
+        snapshotPriceFrom(product);
+        if (discount.isGreaterThan(grossTotal())) {
+            this.discount = grossTotal();
+        }
+        recalculateTotal();
+    }
+
     // ---------- Transições de status ----------
 
     void confirm(Instant now) {
         transitionTo(OrderItemStatus.CONFIRMED);
-        this.confirmedAt = now;
+        this.confirmedAt = Objects.requireNonNull(now, "a data de confirmação é obrigatória");
     }
 
     void markOrdered(Instant now) {
         transitionTo(OrderItemStatus.ORDERED);
-        this.orderAt = now;
+        this.orderAt = Objects.requireNonNull(now, "a data do pedido é obrigatória");
     }
-    void markShipped() { transitionTo(OrderItemStatus.SHIPPED);}
-    void markReceived() { transitionTo(OrderItemStatus.RECEIVED);}
+
+    void markShipped() {
+        transitionTo(OrderItemStatus.SHIPPED);
+    }
+
+    void markReceived() {
+        transitionTo(OrderItemStatus.RECEIVED);
+    }
+
+    void markReadyToDelivery() {
+        transitionTo(OrderItemStatus.READY_TO_DELIVERY);
+    }
 
     void deliver(Instant now) {
         transitionTo(OrderItemStatus.DELIVERED);
-        this.deliveredAt = now;
+        this.deliveredAt = Objects.requireNonNull(now, "a data de entrega é obrigatória");
     }
 
-    void cancel() { transitionTo(OrderItemStatus.CANCELLED);}
+    void cancel() {
+        transitionTo(OrderItemStatus.CANCELLED);
+    }
+
+    void returnItem() {
+        transitionTo(OrderItemStatus.RETURNED);
+    }
 
     void promiseFor(Instant promisedAt) {
         if (status.isTerminal()) throw new BusinessStoreException("Item já finalizado");
         this.promisedAt = promisedAt;
     }
 
-    // ---------- calculos ----------
-    public void assignFreightShare(Money share) {
+    // ---------- cálculo de frete ----------
+    void assignFreightShare(Money share) {
         if (status != OrderItemStatus.ORDERED && status != OrderItemStatus.SHIPPED) {
             throw new BusinessStoreException("O frete só pode definido com o item solicitado ou enviado pelo fabricante");
         }
@@ -204,22 +240,8 @@ public class CustomerOrderItem extends BaseEntity {
         this.freightShare = share;
     }
 
-    public Money payableTotal() { return totalPrice.add(freightShare); }
-
-    public void applyDiscount(Money discount) {
-        requireDraft("aplicar desconto");
-        if (discount.isNegative() || discount.isGraterThan(grossTotal())) {
-            throw new BusinessStoreException("Desconto inválido para este item");
-        }
-
-        this.discount = discount;
-        recalculateTotal();
-    }
-
-    public void reprice() {
-        requireDraft("recalcular o preço");
-        snapshotPriceFrom(product);
-        recalculateTotal();
+    public Money payableTotal() {
+        return totalPrice.add(freightShare);
     }
 
 
@@ -231,29 +253,20 @@ public class CustomerOrderItem extends BaseEntity {
         }
     }
 
-    private Money grossTotal(){
+    private Money grossTotal() {
         return unitPrice.multiply(quantity);
     }
 
-    //TODO: Reduzir a quantidade pode deixar o desconto maior que o total
     private void recalculateTotal() {
         this.totalPrice = grossTotal().subtract(discount);
     }
 
-    private static String limited(String value, int max, String field) {
-        if (value == null || value.isBlank()) {
-            throw new BusinessStoreException("Informe " + field);
-        }
-
-        var v = value.strip();
-        if (v.length() > max) throw new BusinessStoreException(field + " excede " + max + " caracteres");
-
-        return v;
-    }
-
     private void snapshotPriceFrom(Product product) {
+        if (!product.hasCost()) {
+            throw new BusinessStoreException("O produto não possui custo definido para compor o pedido");
+        }
         this.unitCost = product.getCost();
-        this.commissionPercent = product.getComissionPercent();
+        this.commissionPercent = product.getCommissionPercent();
         this.unitPrice = unitCost.add(unitCost.percentage(commissionPercent));
     }
 
@@ -266,24 +279,85 @@ public class CustomerOrderItem extends BaseEntity {
 
     // ---------- getters ----------
 
-    public String getProductCode() { return this.productCode; }
-    public Product getProduct() { return this.product; }
-    public int getQuantity() { return this.quantity; }
-    public ColorOption getColorOption() { return this.colorOption; }
-    public String getColor() { return this.color; }
-    public SizeOption getSizeOption() { return this.sizeOption; }
-    public String getSize() { return this.size; }
-    public String getNotes() { return this.notes; }
-    public Money getUnitCost() { return this.unitCost; }
-    public Money getUnitPrice() { return this.unitPrice; }
-    public Money getDiscount() { return this.discount; }
-    public Money getTotalPrice() { return this.totalPrice; }
-    public BigDecimal getCommissionPercent() { return this.commissionPercent; }
-    public String getOrderItemStatus() { return this.status.toString(); }
-    public OrderItemStatus getStatus() { return this.status; }
-    public Money getFreightShare() { return this.freightShare; }
-    public Instant getConfirmedAt() { return confirmedAt; }
-    public Instant getPromisedAt()  { return promisedAt; }
-    public Instant getDeliveredAt() { return deliveredAt; }
+    public String getProductCode() {
+        return this.productCode;
+    }
+
+    public Product getProduct() {
+        return this.product;
+    }
+
+    public int getQuantity() {
+        return this.quantity;
+    }
+
+    public ColorOption getColorOption() {
+        return this.colorOption;
+    }
+
+    public String getColor() {
+        return this.color;
+    }
+
+    public SizeOption getSizeOption() {
+        return this.sizeOption;
+    }
+
+    public String getSize() {
+        return this.size;
+    }
+
+    public String getNotes() {
+        return this.notes;
+    }
+
+    public Money getUnitCost() {
+        return this.unitCost;
+    }
+
+    public Money getUnitPrice() {
+        return this.unitPrice;
+    }
+
+    public Money getDiscount() {
+        return this.discount;
+    }
+
+    public Money getTotalPrice() {
+        return this.totalPrice;
+    }
+
+    public BigDecimal getCommissionPercent() {
+        return this.commissionPercent;
+    }
+
+    public String getOrderItemStatus() {
+        return this.status.toString();
+    }
+
+    public OrderItemStatus getStatus() {
+        return this.status;
+    }
+
+    public Money getFreightShare() {
+        return this.freightShare;
+    }
+
+    public Instant getConfirmedAt() {
+        return confirmedAt;
+    }
+
+    public Instant getPromisedAt() {
+        return promisedAt;
+    }
+
+    public Instant getDeliveredAt() {
+        return deliveredAt;
+    }
+
+    public Instant getOrderAt() {
+        return orderAt;
+    }
+
 
 }

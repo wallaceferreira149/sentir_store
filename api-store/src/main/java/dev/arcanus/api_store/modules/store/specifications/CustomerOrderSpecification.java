@@ -14,12 +14,15 @@ import java.time.LocalDate;
 import java.time.ZoneOffset;
 import java.util.List;
 import java.util.Locale;
+import java.util.Objects;
 
 public class CustomerOrderSpecification {
 
-    private CustomerOrderSpecification() {}
+    private CustomerOrderSpecification() {
+    }
 
     public static Specification<CustomerOrder> belongsToStore(Long storeId) {
+        Objects.requireNonNull(storeId, "O ID da loja é obrigatório");
         return (root, query, cb) -> cb.equal(root.get("store").get("id"), storeId);
     }
 
@@ -32,7 +35,8 @@ public class CustomerOrderSpecification {
         return (root, query, cb) -> {
             Join<CustomerOrder, Customer> customer = root.join("customer");
             return cb.or(
-                    cb.like(cb.lower(root.get("code")), pattern)
+                    cb.like(cb.lower(root.get("code")), pattern),
+                    cb.like(cb.lower(customer.get("name")), pattern)
             );
         };
     }
@@ -53,7 +57,7 @@ public class CustomerOrderSpecification {
             Predicate predicate = cb.conjunction();
             if (from != null) {
                 Instant start = from.atStartOfDay(ZoneOffset.UTC).toInstant();
-                predicate = cb.and(predicate, cb.greaterThan(root.get("orderAt"), start));
+                predicate = cb.and(predicate, cb.greaterThanOrEqualTo(root.get("orderAt"), start));
             }
             if (to != null) {
                 Instant endExclusive = to.plusDays(1).atStartOfDay(ZoneOffset.UTC).toInstant();
@@ -134,11 +138,11 @@ public class CustomerOrderSpecification {
             sub.select(cb.literal(1L))
                     .where(
                             cb.equal(item.get("order"), root),
-                            cb.not(item.get("status")).in(
+                            cb.not(item.get("status").in(
                                     OrderItemStatus.DELIVERED,
                                     OrderItemStatus.CANCELLED,
                                     OrderItemStatus.RETURNED
-                            )
+                            ))
                     );
             return cb.exists(sub);
         };
@@ -157,19 +161,15 @@ public class CustomerOrderSpecification {
                     .where(
                             cb.equal(item.get("order"), root),
                             cb.lessThan(item.get("promisedAt"), now),
-                            cb.not(item.get("status")).in(
+                            cb.not(item.get("status").in(
                                     OrderItemStatus.DELIVERED,
                                     OrderItemStatus.CANCELLED,
                                     OrderItemStatus.RETURNED
-                            )
+                            ))
                     );
             return cb.exists(sub);
         };
     }
-
-
-
-
 
 
 }

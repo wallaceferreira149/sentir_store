@@ -12,10 +12,10 @@ export function parseListQuery(sp: URLSearchParams): CustomerOrderListQuery {
 		sortBy: sp.get("sortBy") ?? undefined,
 		sortDir: sp.get("sortDir") ?? undefined,
 		search: sp.get("search") ?? undefined,
-		itemStatus: sp.get("itemStatus"),
-		paymentStatus: sp.get("paymentStatus"),
-		channel: sp.get("channel"),
+		itemStatus: sp.getAll("itemStatus"),
+		paymentStatus: sp.getAll("paymentStatus"),
 		catalogId: sp.get("catalogId") ?? undefined,
+		manufacturerId: sp.get("manufacturerId") ?? undefined,
 		orderedFrom: sp.get("orderedFrom") ?? undefined,
 		orderedTo: sp.get("orderedTo") ?? undefined,
 		overdueOnly: sp.get("overdueOnly") === "true" ? true : undefined,
@@ -26,10 +26,16 @@ export function parseListQuery(sp: URLSearchParams): CustomerOrderListQuery {
 
 function appendFilters(sp: URLSearchParams, q: CustomerOrderListQuery) {
 	if (q.search) sp.set("search", q.search);
-	q.itemStatus.forEach((v) => sp.append("itemStatus", v));
-	q.paymentStatus.forEach((v) => sp.append("paymentStatus", v));
-	q.channel.forEach((v) => sp.append("channel", v));
+	for (const status of q.itemsStatus) {
+		sp.append("itemsStatus", status);
+	}
+	for (const payment of q.paymentStatus) {
+		sp.append("paymentStatus", payment);
+	}
+	// q.itemStatus.forEach((v) => sp.append("itemStatus", v));
+	// q.paymentStatus.forEach((v) => sp.append("paymentStatus", v));
 	if (q.catalogId) sp.set("catalogId", String(q.catalogId));
+	if (q.manufacturerId) sp.set("manufacturerId", String(q.manufacturerId));
 	if (q.orderedFrom) sp.set("orderedFrom", String(q.orderedFrom));
 	if (q.orderedTo) sp.set("orderedTo", String(q.orderedTo));
 }
@@ -60,10 +66,16 @@ export function toApiParams(q: CustomerOrderListQuery): URLSearchParams {
 		hideFinished: String(q.hideFinished),
 	});
 	if (q.search) sp.set("search", q.search);
-	q.itemStatus.forEach((v) => sp.append("itemStatus", v));
-	q.paymentStatus.forEach((v) => sp.append("paymentStatus", v));
-	q.channel.forEach((v) => sp.append("channel", v));
+	for (const status of q.itemsStatus) {
+		sp.append("itemsStatus", status);
+	}
+	for (const payment of q.paymentStatus) {
+		sp.append("paymentStatus", payment);
+	}
+	// q.itemStatus.forEach((v) => sp.append("itemStatus", v));
+	// q.paymentStatus.forEach((v) => sp.append("paymentStatus", v));
 	if (q.catalogId) sp.set("catalogId", String(q.catalogId));
+	if (q.manufacturerId) sp.set("manufacturerId", String(q.manufacturerId));
 	if (q.orderedFrom) sp.set("orderedFrom", String(q.orderedFrom));
 	if (q.orderedTo) sp.set("orderedTo", String(q.orderedTo));
 	return sp;

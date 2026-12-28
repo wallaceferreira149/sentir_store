@@ -18,7 +18,9 @@ public final class Phone {
         this.localNumber = localNumber;
     }
 
-    /** Aceita "(21) 99999-9999", "21999999999", "+55 21 99999-9999"... */
+    /**
+     * Aceita "(21) 99999-9999", "21999999999", "+55 21 99999-9999"...
+     */
     public static Phone of(String raw) {
 
         if (raw == null || raw.isBlank()) {
@@ -41,7 +43,7 @@ public final class Phone {
 
         // Celulares com 9 digitos devem começar com 9
         if (localNumber.length() == 9 && localNumber.charAt(0) != '9') {
-            throw new BusinessStoreException("Telefone inválido. Número de celular deve começar com 0");
+            throw new BusinessStoreException("Telefone inválido. Número de celular deve começar com 9");
         }
 
         // Bloqueia números com sequências repetidas
@@ -70,8 +72,13 @@ public final class Phone {
         return "(" + areaCode + ") " + localNumber.substring(0, split) + "-" + localNumber.substring(split);
     }
 
-    public String getAreaCode() { return areaCode; }
-    public String getLocalNumber() { return localNumber; }
+    public String getAreaCode() {
+        return areaCode;
+    }
+
+    public String getLocalNumber() {
+        return localNumber;
+    }
 
     @Override
     public boolean equals(Object o) {
@@ -89,4 +96,4 @@ public final class Phone {
     public String toString() {
         return getE164();
     }
- }
+}

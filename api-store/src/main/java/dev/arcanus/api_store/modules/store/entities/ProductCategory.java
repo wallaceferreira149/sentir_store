@@ -11,10 +11,10 @@ import java.util.Objects;
 
 @Entity
 @Table(
-        name = "garment_categories",
+        name = "product_categories",
         uniqueConstraints = @UniqueConstraint(
-                name = "uk_garment_categories",
-                columnNames = {"store_id","slug"}
+                name = "uk_product_categories",
+                columnNames = {"store_id", "slug"}
         )
 )
 public class ProductCategory extends BaseEntity {
@@ -34,7 +34,8 @@ public class ProductCategory extends BaseEntity {
     @Column(name = "is_active", nullable = false)
     private boolean active = true;
 
-    protected ProductCategory() {}
+    protected ProductCategory() {
+    }
 
     public ProductCategory(Store store, String name) {
         this.store = Objects.requireNonNull(store, "A loja da categoria é obrigatória");
@@ -42,10 +43,35 @@ public class ProductCategory extends BaseEntity {
         this.slug = slugfy(this.name);
     }
 
-    public String getName() { return this.name; }
-    public Store getStore() { return this.store; }
-    public String getSlug() { return this.slug; }
-    public boolean isActive() { return this.active; }
+    public static String slugfy(String name) {
+        String slug = Normalizer.normalize(name, Normalizer.Form.NFD)
+                .replaceAll("\\p{M}", "")
+                .toLowerCase(Locale.ROOT)
+                .replaceAll("[^a-z0-9]+", "-")
+                .replaceAll("(^-+)|(-+$)", "");
+
+        if (slug.isEmpty()) {
+            throw new BusinessStoreException("O nome da categoria deve conter letras ou números");
+        }
+
+        return slug;
+    }
+
+    public String getName() {
+        return this.name;
+    }
+
+    public Store getStore() {
+        return this.store;
+    }
+
+    public String getSlug() {
+        return this.slug;
+    }
+
+    public boolean isActive() {
+        return this.active;
+    }
 
     public void rename(String name) {
         this.name = TextNormalizer.requiredText(name, "Categoria", NAME_MAX);
@@ -61,20 +87,6 @@ public class ProductCategory extends BaseEntity {
 
     public boolean belongsTo(Store other) {
         return store.equals(other);
-    }
-
-    public static String slugfy(String name) {
-        String slug = Normalizer.normalize(name, Normalizer.Form.NFD)
-                .replaceAll("\\p{M}","")
-                .toLowerCase(Locale.ROOT)
-                .replaceAll("[^a-z0-9]+", "-")
-                .replaceAll("(^-+)|(-+$)", "");
-
-        if (slug.isEmpty()) {
-            throw new BusinessStoreException("O nome da categoria deve conter letras ou números");
-        }
-
-        return slug;
     }
 
 }

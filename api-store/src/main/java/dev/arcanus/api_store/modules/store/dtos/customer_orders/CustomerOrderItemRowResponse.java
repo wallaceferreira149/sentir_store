@@ -9,6 +9,8 @@ public record CustomerOrderItemRowResponse(
         String productName,
         Long catalogId,
         String catalogName,
+        String manufacturerName,
+        Long manufacturerId,
         String photoUrl,
         String color,
         String size,

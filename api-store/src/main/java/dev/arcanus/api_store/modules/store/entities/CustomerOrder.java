@@ -6,6 +6,7 @@ import dev.arcanus.api_store.modules.auth.entites.User;
 import dev.arcanus.api_store.modules.store.utils.TextNormalizer;
 import dev.arcanus.api_store.modules.store.value_objects.*;
 import jakarta.persistence.*;
+import org.hibernate.annotations.CreationTimestamp;
 
 import java.time.Instant;
 import java.util.ArrayList;
@@ -17,22 +18,21 @@ import java.util.function.Function;
 
 @Entity
 @Table(name = "customer_orders",
-    uniqueConstraints = @UniqueConstraint(
-            name = "uk_customer_order_store_code",
-            columnNames = {"store_id", "code"}
-    )
+        uniqueConstraints = @UniqueConstraint(
+                name = "uk_customer_order_store_code",
+                columnNames = {"store_id", "code"}
+        )
 )
 public class CustomerOrder extends BaseEntity {
 
     public static final int CODE_MAX = 20;
     public static final int NOTES_MAX = 120;
-    public static final String CODE_PREFFIX = "PED-";
+    public static final String CODE_PREFIX = "PED-";
 
     @ManyToOne(fetch = FetchType.LAZY, optional = false)
     @JoinColumn(name = "store_id", nullable = false, updatable = false)
     private Store store;
 
-    //será que cascate all é uma boa ideia?
     @ManyToOne(fetch = FetchType.LAZY, optional = false)
     @JoinColumn(name = "customer_id", nullable = false, updatable = false)
     private Customer customer;
@@ -53,6 +53,10 @@ public class CustomerOrder extends BaseEntity {
     @JoinColumn(name = "user_id", nullable = false)
     private User createdBy;
 
+    @CreationTimestamp
+    @Column(nullable = false, updatable = false)
+    private Instant createdAt;
+
     @OneToMany(mappedBy = "order", cascade = CascadeType.ALL, orphanRemoval = true)
     private List<CustomerOrderItem> items = new ArrayList<>();
 
@@ -63,12 +67,13 @@ public class CustomerOrder extends BaseEntity {
     @Column(nullable = false, length = 20)
     private PaymentStatus paymentStatus = PaymentStatus.NOT_DUE;
 
-    protected CustomerOrder() {}
+    protected CustomerOrder() {
+    }
 
     // ---------- criação ----------
 
     public static CustomerOrder open(
-            Store store, Customer customer, String code,
+            Store store, Customer customer,
             CustomerOrderChannel channel, String notes, User createdBy, Instant now
     ) {
         Objects.requireNonNull(store, "A loja é obrigatória.");
@@ -79,11 +84,11 @@ public class CustomerOrder extends BaseEntity {
         var order = new CustomerOrder();
         order.store = store;
         order.customer = customer;
-        order.code = CODE_PREFFIX + String.format("%05d", store.nextOrderNumber());
+        order.code = CODE_PREFIX + String.format("%05d", store.nextOrderNumber());
         order.channel = channel;
         order.orderAt = Objects.requireNonNull(now);
         order.notes = TextNormalizer.optionalText(notes, "Observações", NOTES_MAX);
-        order.createdBy = createdBy;
+        order.createdBy = Objects.requireNonNull(createdBy, "Usuário que registra o pedido do cliente é obrigatório");
         return order;
     }
 
@@ -99,6 +104,9 @@ public class CustomerOrder extends BaseEntity {
         }
         if (!product.isActive()) {
             throw new BusinessStoreException("O produto não está ativo");
+        }
+        if (quantity < 1) {
+            throw new BusinessStoreException("A quantidade de produtos deve ser maior que zero");
         }
 
         product.requireOffers(colorOption, sizeOption);
@@ -116,6 +124,28 @@ public class CustomerOrder extends BaseEntity {
         var item = CustomerOrderItem.draft(this, product, quantity, colorOption, sizeOption, notes, createdBy);
         items.add(item);
         return item;
+    }
+
+    // ---------- Comportamento ----------
+
+    public void changeItemQuantity(CustomerOrderItem item, int quantity) {
+        requiredOwned(item);
+        item.changeQuantity(quantity);
+    }
+
+    public void changeItemVariant(CustomerOrderItem item, ColorOption colorOption, SizeOption sizeOption) {
+        requiredOwned(item);
+        item.changeVariant(colorOption, sizeOption);
+    }
+
+    public void applyItemDiscount(CustomerOrderItem item, Money discount) {
+        requiredOwned(item);
+        item.applyDiscount(discount);
+    }
+
+    public void repriceItem(CustomerOrderItem item) {
+        requiredOwned(item);
+        item.reprice();
     }
 
     public void removeDraftItem(CustomerOrderItem item) {
@@ -150,23 +180,33 @@ public class CustomerOrder extends BaseEntity {
         change(item, CustomerOrderItem::markShipped);
     }
 
+    public void markItemReadyToDelivery(CustomerOrderItem item) {
+        change(item, CustomerOrderItem::markReadyToDelivery);
+    }
+
     public void markItemReceived(CustomerOrderItem item) {
         change(item, CustomerOrderItem::markReceived);
     }
 
     public void deliverItem(CustomerOrderItem item, Instant now) {
         requiredOwned(item);
-        if (item.getStatus() != OrderItemStatus.RECEIVED) {
-            throw new BusinessStoreException("O item ainda não chegou à loja");
+        if (item.getStatus() != OrderItemStatus.READY_TO_DELIVERY) {
+            throw new BusinessStoreException("O item precisa estar pronto entrega ao cliente");
         }
         if (!isSettled()) {
             throw new BusinessStoreException("A cliente possui saldo em aberto de: " + outstandingBalance());
         }
+
         item.deliver(now);
+        refreshPaymentStatus();
     }
 
     public void cancelItem(CustomerOrderItem item) {
         change(item, CustomerOrderItem::cancel);
+    }
+
+    public void returnItem(CustomerOrderItem item) {
+        change(item, CustomerOrderItem::returnItem);
     }
 
     public void assignItemFreight(CustomerOrderItem item, Money share) {
@@ -186,6 +226,9 @@ public class CustomerOrder extends BaseEntity {
     // ---------- Registro manual de pagamento ----------
     public CustomerOrderPayment registerPayment(Money amount, PaymentMethod method,
                                                 Instant paidAt, String note, User createdBy) {
+        if (isCancelled()) {
+            throw new BusinessStoreException("Não é possível registrar pagamento em um pedido cancelado");
+        }
         var payment = CustomerOrderPayment.of(this, amount, method, paidAt, note, createdBy);
         payments.add(payment);
         refreshPaymentStatus();
@@ -199,7 +242,7 @@ public class CustomerOrder extends BaseEntity {
 
         if (due.isZero() && paid.isZero()) {
             paymentStatus = PaymentStatus.NOT_DUE; //O cliente não deve nada pois não existe valor cobrado ou pago
-        } else if (!due.isGraterThan(paid)) {
+        } else if (!due.isGreaterThan(paid)) {
             paymentStatus = PaymentStatus.SETTLED; // cliente pagou mais que devia, assim sua conta está paga
         } else if (paid.isZero()) {
             paymentStatus = PaymentStatus.PENDING; // cliente está devendo e não pagou
@@ -241,12 +284,16 @@ public class CustomerOrder extends BaseEntity {
         return sum(billable, CustomerOrderItem::payableTotal);
     }
 
+    public Money overpaidAmount() {
+        return amountPaid().subtractOrZero(amountDue());
+    }
+
     public Money outstandingBalance() {
-        return amountDue().subtract(amountPaid());
+        return amountDue().subtractOrZero(amountPaid());
     }
 
     public boolean isSettled() {
-        return !outstandingBalance().isGraterThan(Money.zero());
+        return !outstandingBalance().isGreaterThan(Money.zero());
     }
 
     // ---------- situação derivada, status está no item e não no pedido ----------
@@ -254,13 +301,16 @@ public class CustomerOrder extends BaseEntity {
     public boolean isEmpty() {
         return items.isEmpty();
     }
+
     public boolean isCancelled() {
         return !items.isEmpty() && items.stream().allMatch(i -> i.getStatus() == OrderItemStatus.CANCELLED);
     }
+
     public boolean isFullDelivered() {
         var active = activeItems();
         return !active.isEmpty() && active.stream().allMatch(i -> i.getStatus() == OrderItemStatus.DELIVERED);
     }
+
     public boolean belongsTo(Store store) {
         return this.store.equals(store);
     }
@@ -272,7 +322,14 @@ public class CustomerOrder extends BaseEntity {
     }
 
     private void requiredOwned(CustomerOrderItem item) {
-        if (item == null || !items.contains(item)) {
+        if (item == null) {
+            throw new BusinessStoreException("O item não pertence a este pedido");
+        }
+        boolean owned = items.stream().anyMatch(i ->
+                    i == item
+                    || (i.getId() != null && i.getId().equals(item.getId()))
+                );
+        if (!owned) {
             throw new BusinessStoreException("O item não pertence a este pedido");
         }
     }
@@ -282,14 +339,42 @@ public class CustomerOrder extends BaseEntity {
     }
 
     // getters (coleções somente leitura), sem setters
-    public List<CustomerOrderItem> getItems()       { return Collections.unmodifiableList(items); }
-    public List<CustomerOrderPayment> getPayments() { return Collections.unmodifiableList(payments); }
-    public Store getStore() { return store; }
-    public Customer getCustomer() { return customer; }
-    public String getCode() { return code; }
-    public CustomerOrderChannel getChannel() { return channel; }
-    public Instant getOrderAt() { return orderAt; }
-    public String getNotes() { return notes; }
-    public PaymentStatus getPaymentStatus() { return paymentStatus; }
+    public List<CustomerOrderItem> getItems() {
+        return Collections.unmodifiableList(items);
+    }
+
+    public List<CustomerOrderPayment> getPayments() {
+        return Collections.unmodifiableList(payments);
+    }
+
+    public Store getStore() {
+        return store;
+    }
+
+    public Customer getCustomer() {
+        return customer;
+    }
+
+    public String getCode() {
+        return code;
+    }
+
+    public CustomerOrderChannel getChannel() {
+        return channel;
+    }
+
+    public Instant getOrderAt() {
+        return orderAt;
+    }
+
+    public String getNotes() {
+        return notes;
+    }
+
+    public PaymentStatus getPaymentStatus() {
+        return paymentStatus;
+    }
+
+    public Instant getCreatedAt() { return createdAt; }
 
 }

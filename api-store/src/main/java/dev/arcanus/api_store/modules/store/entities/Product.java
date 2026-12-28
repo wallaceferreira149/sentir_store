@@ -6,17 +6,7 @@ import dev.arcanus.api_store.domain.exceptions.BusinessStoreException;
 import dev.arcanus.api_store.modules.auth.entites.User;
 import dev.arcanus.api_store.modules.store.utils.TextNormalizer;
 import dev.arcanus.api_store.modules.store.value_objects.Money;
-import jakarta.persistence.Column;
-import jakarta.persistence.Embedded;
-import jakarta.persistence.Entity;
-import jakarta.persistence.FetchType;
-import jakarta.persistence.AttributeOverride;
-import jakarta.persistence.JoinColumn;
-import jakarta.persistence.JoinTable;
-import jakarta.persistence.ManyToMany;
-import jakarta.persistence.ManyToOne;
-import jakarta.persistence.Table;
-import jakarta.persistence.UniqueConstraint;
+import jakarta.persistence.*;
 
 import java.math.BigDecimal;
 import java.math.RoundingMode;
@@ -27,9 +17,9 @@ import java.util.Set;
 
 @Entity
 @Table(
-        name = "garments",
+        name = "products",
         uniqueConstraints = @UniqueConstraint(
-                name = "uk_garment_catalog_code",
+                name = "uk_product_catalog_code",
                 columnNames = {"catalog_id", "code"}
         )
 )
@@ -39,14 +29,11 @@ public class Product extends BaseEntity {
     public static final int NAME_MAX = 100;
     public static final int PHOTO_KEY_MAX = 255;
     public static final int NOTES_MAX = 255;
-    private static final BigDecimal ONE_HUNDRED = BigDecimal.valueOf(100);
-
-
     // Mantidos temporariamente para ChoiceRecord/CustomerOrderItem.
     // O ideal é mover esses limites para ColorOption/SizeOption.
     public static final int COLOR_MAX = 60;
     public static final int SIZE_MAX = 20;
-
+    private static final BigDecimal ONE_HUNDRED = BigDecimal.valueOf(100);
     @ManyToOne(fetch = FetchType.LAZY, optional = false)
     @JoinColumn(name = "catalog_id", nullable = false, updatable = false)
     private Catalog catalog;
@@ -60,9 +47,6 @@ public class Product extends BaseEntity {
 
     @Column(nullable = false, length = NAME_MAX)
     private String name;
-
-    @Column(nullable = false)
-    private BigDecimal comissionPercent = new BigDecimal("15.00");
 
     @ManyToMany
     @JoinTable(
@@ -108,17 +92,33 @@ public class Product extends BaseEntity {
     @Column(name = "is_active", nullable = false)
     private boolean active = true;
 
-    protected Product() {}
+    protected Product() {
+    }
 
     public Product(Catalog catalog, ProductCategory category, User createdBy, String name, BigDecimal comissionPercent) {
         this.catalog = Objects.requireNonNull(catalog, "O catálogo é obrigatório");
         this.createdBy = createdBy;
         changeName(name);
         recategorize(category);
+        if (comissionPercent != null) {
+            changeCommissionPercent(comissionPercent);
+        }
 
     }
 
     // ---------- opções de cor e tamanho ----------
+
+    private static BigDecimal normalizeCommission(BigDecimal percent) {
+        if (percent == null) {
+            throw new BusinessStoreException("A comissão é obrigatória");
+        }
+
+        if (percent.signum() < 0 || percent.compareTo(ONE_HUNDRED) > 0) {
+            throw new BusinessStoreException("A comissão deve estar entre 0 e 100%");
+        }
+
+        return percent.setScale(2, RoundingMode.HALF_UP);
+    }
 
     public void addColor(ColorOption color) {
         checkColor(color);
@@ -191,12 +191,12 @@ public class Product extends BaseEntity {
         return sizes.stream().anyMatch(SizeOption::isActive);
     }
 
+
+    // ---------- comportamento da entidade ----------
+
     public boolean isOrderable() {
         return active && hasActiveColor() && hasActiveSize();
     }
-
-
-    // ---------- comportamento da entidade ----------
 
     public void changeCode(String code) {
         this.code = TextNormalizer.optionalUpperCase(code, "Código", CODE_MAX);
@@ -206,10 +206,9 @@ public class Product extends BaseEntity {
         this.name = TextNormalizer.requiredText(name, "Nome do produto", NAME_MAX);
     }
 
-    public void changeComssionPercent(BigDecimal comission) {
+    public void changeCommissionPercent(BigDecimal comission) {
         catalog.requireDraft();
-        this.comissionPercent = normalizeComission(comission);
-
+        this.commissionPercent = normalizeCommission(comission);
     }
 
     public void recategorize(ProductCategory category) {
@@ -231,15 +230,6 @@ public class Product extends BaseEntity {
         this.cost = cost;
     }
 
-    public void changeCommission(BigDecimal percent) {
-        catalog.requireDraft();
-        if (percent != null
-                && (percent.signum() < 0 || percent.compareTo(BigDecimal.valueOf(100)) > 0)) {
-            throw new BusinessStoreException("O percentual de comissão deve estar entre 0 e 100");
-        }
-        this.comissionPercent = percent;
-    }
-
     public void attachPhoto(String photoKey) {
         this.photoKey = TextNormalizer.requiredText(photoKey, "Foto", PHOTO_KEY_MAX);
     }
@@ -252,11 +242,11 @@ public class Product extends BaseEntity {
         this.active = true;
     }
 
+    // ---------- consultas ----------
+
     public void deactivate() {
         this.active = false;
     }
-
-    // ---------- consultas ----------
 
     public boolean hasPhoto() {
         return photoKey != null;
@@ -270,43 +260,60 @@ public class Product extends BaseEntity {
         return store != null && catalog.getStore().equals(store);
     }
 
-    public BigDecimal effectiveComissionPercent() {
-        return comissionPercent != null ? comissionPercent : catalog.getComissionPercent();
-    }
+    // ---------- getters ----------
 
+    /*O preço de custo + a comissão por enquanto só serão utilizados para apresentação ao usuário,
+    no item o preço é montado através do custo + comissão + frete
+    * */
     public Money unitPrice() {
         if (!hasCost()) {
             throw new BusinessStoreException("O produto ainda não tem custo definido");
         }
-        return cost.add(cost.percentage(effectiveComissionPercent()));
+        return cost.add(cost.percentage(commissionPercent));
     }
 
     // ---------- getters ----------
 
-    private static BigDecimal normalizeComission(BigDecimal percent) {
-        if (percent == null) {
-            throw new BusinessStoreException("A comissão é obrigatória");
-        }
-
-        if (percent.signum() < 0 || percent.compareTo(ONE_HUNDRED) > 0) {
-            throw new BusinessStoreException("A comissão deve estar entre 0 e 100%");
-        }
-
-        return percent.setScale(2, RoundingMode.HALF_UP);
+    public Catalog getCatalog() {
+        return catalog;
     }
 
-    // ---------- getters ----------
+    public ProductCategory getCategory() {
+        return category;
+    }
 
-    public Catalog getCatalog() { return catalog; }
-    public ProductCategory getCategory() { return category; }
-    public String getCode() { return code; }
-    public String getName() { return name; }
-    public Money getCost() { return cost; }
-    public BigDecimal getComissionPercent() { return comissionPercent; }
-    public String getPhotoKey() { return photoKey; }
-    public String getNotes() { return notes; }
-    public User getCreatedBy() { return createdBy; }
-    public boolean isActive() { return active; }
+    public String getCode() {
+        return code;
+    }
+
+    public String getName() {
+        return name;
+    }
+
+    public Money getCost() {
+        return cost;
+    }
+
+    public BigDecimal getCommissionPercent() {
+        return commissionPercent;
+    }
+
+    public String getPhotoKey() {
+        return photoKey;
+    }
+
+    public String getNotes() {
+        return notes;
+    }
+
+    public User getCreatedBy() {
+        return createdBy;
+    }
+
+    public boolean isActive() {
+        return active;
+    }
+
     public Set<ColorOption> getColors() {
         return Collections.unmodifiableSet(colors);
     }

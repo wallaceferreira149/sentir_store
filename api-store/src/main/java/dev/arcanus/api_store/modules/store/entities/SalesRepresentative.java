@@ -21,16 +21,17 @@ public class SalesRepresentative extends BaseEntity {
     @JoinColumn(name = "manufactures_id", nullable = false, updatable = false)
     private Manufacturer manufacturer;
 
-    @Column(nullable = false, length =  NAME_MAX)
+    @Column(nullable = false, length = NAME_MAX)
     private String name;
 
-    @Column(nullable = false)
+    @Column(nullable = false, length = 20)
     private Phone phone;
 
     @Column(name = "is_active", nullable = false)
     private boolean active = true;
 
-    protected SalesRepresentative() {}
+    protected SalesRepresentative() {
+    }
 
     public SalesRepresentative(Manufacturer manufacturer, Store store, String name, String phone) {
         this.manufacturer = Objects.requireNonNull(manufacturer, "A fabricante do representante é obrigatória");
@@ -48,8 +49,13 @@ public class SalesRepresentative extends BaseEntity {
         this.phone = Phone.of(phone);
     }
 
-    public void activate() { this.active = true; }
-    public void deactivate() { this.active = false; }
+    public void activate() {
+        this.active = true;
+    }
+
+    public void deactivate() {
+        this.active = false;
+    }
 
     // --------- QUERIES ------------
 
@@ -58,11 +64,25 @@ public class SalesRepresentative extends BaseEntity {
     }
 
     // ----------- GETTERS ----------
-    public Store getStore() { return store; }
-    public Manufacturer getManufacturer() { return manufacturer; }
-    public String getName() { return name; }
-    public String getPhone() { return phone.formatted(); }
-    public boolean isActive() { return active; }
+    public Store getStore() {
+        return store;
+    }
+
+    public Manufacturer getManufacturer() {
+        return manufacturer;
+    }
+
+    public String getName() {
+        return name;
+    }
+
+    public String getPhone() {
+        return phone.formatted();
+    }
+
+    public boolean isActive() {
+        return active;
+    }
 
 
 }

@@ -1,6 +1,6 @@
 spring:
   datasource:
-    url: jdbc:h2:mem:renata;MODE=PostgreSQL;DATABASE_TO_LOWER=TRUE;DEFAULT_NULL_ORDERING=HIGH;DB_CLOSE_DELAY=-1
+    url: jdbc:h2:mem:sentirstore;MODE=PostgreSQL;DATABASE_TO_LOWER=TRUE;DEFAULT_NULL_ORDERING=HIGH;DB_CLOSE_DELAY=-1
     username: sa
     password:
   h2:
@@ -10,10 +10,32 @@ spring:
   jpa:
     hibernate:
       format_sql: true
+    database-platform: org.hibernate.dialect.PostgreSQLDialect
+  # cria o arquivo com os SQL necessários, de acordo com as tabelas que existem
+
+  #    properties:
+  #      jakarta:
+  #        persistence:
+  #          schema-generation:
+  #            scripts:
+  #              action: create
+  #              create-target: migration-gerada.sql
+  #            create-source: metadata
   output:
     ansi:
       enabled: ALWAYS
+  flyway:
+    locations:
+      - classpath:db/migration
+      - classpath:db/seed
 
 logging:
+  pattern:
+    console: "%clr(%5p) %clr(%-40.40logger{39}){cyan} %clr(:){faint} %m%n%wEx"
+
   level:
+    root: INFO
     dev.arcanus.api_store: DEBUG
+    org.springframework: INFO
+    org.hibernate.SQL: DEBUG
+    org.hibernate.orm.jdbc.bind: TRACE
