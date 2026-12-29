@@ -13,10 +13,12 @@ import java.util.Objects;
 @Embeddable
 public class Email {
 
+    public static final int EMAIL_MAX = 200;
+
     private static final Pattern EMAIL = Pattern.compile(
             "^[a-z0-9.!#$%&'*+/=?^_`{|}~-]+@[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?(?:\\.[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?)+$");
 
-    @Column(name = "email")
+    @Column(name = "email", length = EMAIL_MAX)
     private String email;
 
     protected Email() {

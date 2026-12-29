@@ -1,6 +1,10 @@
 package dev.arcanus.api_store.modules.store.value_objects;
 
 import dev.arcanus.api_store.domain.exceptions.BusinessStoreException;
+import jakarta.persistence.Column;
+import jakarta.persistence.Embeddable;
+import jakarta.persistence.EnumType;
+import jakarta.persistence.Enumerated;
 
 import java.util.Locale;
 import java.util.regex.Pattern;
@@ -8,7 +12,13 @@ import java.util.regex.Pattern;
 /**
  * Chave Pix no formato canônico do DICT.
  */
-public record PixKey(String value, Type type) {
+@Embeddable
+public record PixKey(
+        @Column(name = "key_value", nullable = false, length = MAX_LENGTH)
+        String value,
+        @Enumerated(EnumType.STRING)
+        @Column(name = "key_type", nullable = false, length = 10)
+        Type type) {
 
     public enum Type { CPF, CNPJ, EMAIL, PHONE, EVP }
 
@@ -29,6 +39,22 @@ public record PixKey(String value, Type type) {
 
     private static final int[] CNPJ_WEIGHTS_1 = {5, 4, 3, 2, 9, 8, 7, 6, 5, 4, 3, 2};
     private static final int[] CNPJ_WEIGHTS_2 = {6, 5, 4, 3, 2, 9, 8, 7, 6, 5, 4, 3, 2};
+
+    public PixKey {
+        if (value == null || type == null) {
+            throw invalid();
+        }
+        boolean valid = value.length() <= MAX_LENGTH && switch (type) {
+            case CPF -> CPF.matcher(value).matches() && validCpf(value);
+            case CNPJ -> CNPJ.matcher(value).matches() && validCnpj(value);
+            case EMAIL -> EMAIL.matcher(value).matches();
+            case PHONE -> PHONE.matcher(value).matches();
+            case EVP -> EVP.matcher(value).matches();
+        };
+        if (!valid) {
+            throw invalid();
+        }
+    }
 
     public static PixKey parse(String input) {
         if (input == null || input.isBlank()) {

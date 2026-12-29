@@ -63,4 +63,30 @@ public final class TextNormalizer {
         }
         return num;
     }
+
+    public static String normalizeRequiredCnpj(String cnpj)
+    {
+        if (cnpj == null || cnpj.isBlank()) {
+            throw new BusinessStoreException("O CNPJ é obrigatório");
+        }
+
+        String cnpjNormalized = cnpj.replaceAll("[^0-9A-Za-z]", "").toUpperCase(Locale.ROOT);
+        if (cnpjNormalized.length() != 14) {
+            throw new BusinessStoreException("O CNPJ deve conter 14 caracteres");
+        }
+        return cnpjNormalized;
+    }
+
+    public static String normalizeOptionalCnpj(String cnpj)
+    {
+        if (cnpj == null || cnpj.isBlank()) {
+            return null;
+        }
+
+        String cnpjNormalized = cnpj.replaceAll("[^0-9A-Za-z]", "").toUpperCase(Locale.ROOT);
+        if (cnpjNormalized.length() != 14) {
+            throw new BusinessStoreException("O CNPJ deve conter 14 caracteres");
+        }
+        return cnpjNormalized;
+    }
 }
