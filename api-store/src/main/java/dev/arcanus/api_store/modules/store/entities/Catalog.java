@@ -16,7 +16,14 @@ import java.util.Objects;
 import static dev.arcanus.api_store.modules.store.entities.Manufacturer.DEFAULT_MINIMUM_PIECES;
 
 @Entity
-@Table(name = "catalogs")
+@Table(name = "catalogs",
+    uniqueConstraints = {
+        @UniqueConstraint(
+                name = "uk_catalg_store_catalog_name",
+                columnNames = {"store_id", "name"}
+        )
+    }
+)
 public class Catalog extends BaseEntity {
 
     public static final int NAME_MAX = 160;
@@ -48,6 +55,9 @@ public class Catalog extends BaseEntity {
     protected Catalog() {}
 
     public Catalog(Store store, Manufacturer manufacturer, String name, ValidityPeriod validity) {
+        if (!manufacturer.getStore().equals(store) || !manufacturer.isActive()) {
+            throw new BusinessStoreException("Fabricante indisponível para a loja");
+        }
         this.store = Objects.requireNonNull(store, "O catálogo deve pertencer a uma loja");
         this.manufacturer = Objects.requireNonNull(manufacturer, "O fabricante é obrigatório");
         this.validity = Objects.requireNonNull(validity, "A validade do catálogo é obrigatória");
@@ -58,12 +68,8 @@ public class Catalog extends BaseEntity {
         this.name = TextNormalizer.requiredText(name, "Nome do catálogo", NAME_MAX);
     }
 
-    public void changeManufacturer(Manufacturer manufacturer) {
-        requireDraft();
-        this.manufacturer = Objects.requireNonNull(manufacturer, "O fabricante é obrigatório");
-    }
 
-    public void changeValidity(ValidityPeriod validty) {
+    public void changeValidity(ValidityPeriod validity) {
         requireDraft();
         this.validity = Objects.requireNonNull(validity, "A validade é obrigatória");
     }
@@ -71,7 +77,7 @@ public class Catalog extends BaseEntity {
     public void changeMinimumPieces(int minimumPieces) {
         requireDraft();
         if (minimumPieces < 1) {
-            throw new BusinessStoreException("O mínimo de peças deve ser maior que 1");
+            throw new BusinessStoreException("O mínimo de peças deve ser pelo menos 1");
         }
         this.minimumPieces = minimumPieces;
     }
@@ -127,7 +133,7 @@ public class Catalog extends BaseEntity {
     public CatalogStatus getStatus() { return status; }
 
     // ---------- INTERNAL RULES -----------
-    public void requireDraft() {
+    private void requireDraft() {
         if (status != CatalogStatus.DRAFT) {
             throw new BusinessStoreException("Este dado só pode ser alterado enquanto o catálogo estiver em rascunho");
         }
