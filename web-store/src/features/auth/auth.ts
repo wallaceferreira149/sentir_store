@@ -1,10 +1,10 @@
-export type Papel = "ADMIN" | "LOJISTA";
+export type Role = "ADMIN" | "LOJISTA";
 
-export interface Usuario {
+export interface User {
 	id: string;
 	nome: string;
 	email: string;
-	papel: Papel;
+	role: Role;
 	lojaId?: string;
 	lojaNome?: string;
 }
@@ -12,37 +12,37 @@ export interface Usuario {
 export interface Session {
 	accessToken: string;
 	refreshToken: string;
-	usuario: Usuario;
+	user: User;
 }
 
-const CHAVE = "renata.session";
+const KEY = "renata.session";
 
-function ler(): Session | null {
+function read(): Session | null {
 	try {
-		const bruto = localStorage.getItem(CHAVE);
-		return bruto ? (JSON.parse(bruto) as Session) : null;
+		const raw = localStorage.getItem(KEY);
+		return raw ? (JSON.parse(raw) as Session) : null;
 	} catch {
 		return null;
 	}
 }
 
-let session: Session | null = ler();
+let session: Session | null = read();
 
 export const auth = {
 	session: () => session,
-	usuario: () => session?.usuario ?? null,
-	autenticado: () => Boolean(session?.accessToken),
-	salvar(nova: Session) {
-		session = nova;
-		localStorage.setItem(CHAVE, JSON.stringify(nova));
+	user: () => session?.user ?? null,
+	isAuthenticated: () => Boolean(session?.accessToken),
+	save(newSession: Session) {
+		session = newSession;
+		localStorage.setItem(KEY, JSON.stringify(newSession));
 	},
 	refreshTokens(accessToken: string, refreshToken: string) {
 		if (!session) return;
 		session = { ...session, accessToken, refreshToken };
-		localStorage.setItem(CHAVE, JSON.stringify(session));
+		localStorage.setItem(KEY, JSON.stringify(session));
 	},
 	clean() {
 		session = null;
-		localStorage.removeItem(CHAVE);
+		localStorage.removeItem(KEY);
 	},
 };

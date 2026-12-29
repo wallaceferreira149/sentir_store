@@ -10,7 +10,7 @@ import {
 } from "@/components/ui/card";
 import { listarClientes, type Pagina } from "@/features/clientes/api";
 import { api } from "@/lib/api";
-import { auth } from "@/lib/auth";
+import { auth } from "../auth/auth";
 
 interface ResumoCatalogo {
 	id: string;
@@ -19,7 +19,7 @@ interface ResumoCatalogo {
 }
 
 export function DashboardPage() {
-	const usuario = auth.usuario();
+	const usuario = auth.user();
 
 	const clientes = useQuery({
 		queryKey: ["clientes-total"],
