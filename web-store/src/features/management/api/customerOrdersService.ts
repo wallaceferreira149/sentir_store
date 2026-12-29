@@ -5,6 +5,9 @@ import {
 	customerOrderPageSchema,
 } from "../schemas/customer-order";
 
+// Aqui serão transformados os parâmetros da query em formato
+// que será utilizado pelo navegador HTTP. Ou seja, os campos numéricos, boolean, etc,
+// São convertidos para texto
 export function toApiParams(q: CustomerOrderListQuery): URLSearchParams {
 	const sp = new URLSearchParams({
 		page: String(q.page),
@@ -52,12 +55,11 @@ export async function fetchCustomerOrders(
 		return {
 			content: [],
 			number: q.page,
-			size: 20,
+			size: q.pageSize,
 			totalElements: 0,
 			totalPages: 0,
 		} as CustomerOrderPage;
 	}
-	console.log(body);
+
 	return customerOrderPageSchema.parse(body);
-	// return customerOrderPageSchema.parse(result);
 }

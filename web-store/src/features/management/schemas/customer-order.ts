@@ -61,6 +61,7 @@ export const customerOrderItemRowSchema = z.object({
 	productId: idSchema,
 	productCode: z.string().nullable().default(null),
 	productName: z.string(),
+	//TODO: retirar as info de catalogo do item
 	catalogId: idSchema,
 	catalogName: z.string(),
 	photoUrl: z.string().nullable().default(null),
@@ -89,7 +90,9 @@ export const customerOrderRowSchema = z.object({
 	}),
 	orderedAt: isoDateTimeSchema,
 	notes: z.string().nullable().default(null),
-	channel: z.string(),
+	//TODO: inserir o nome do fabricante e do catalogo no pedido do cliente
+	// manufacturer: z.string(),
+	// catalog: z.string(),
 
 	// Agregados (calculados no backend, não refaça no frontend)
 	itemsCount: z.number().int().nonnegative(),
@@ -135,6 +138,7 @@ export const CUSTOMER_ORDER_SORT_FIELDS = [
 	"profitCents",
 ] as const;
 
+// TODO: inserir valores padrões para consulta dos últimos 3 meses
 export const customerOrderListQuerySchema = z.object({
 	page: z.coerce.number().int().min(0).default(0),
 	pageSize: z.coerce

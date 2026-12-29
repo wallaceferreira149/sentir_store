@@ -57,13 +57,12 @@ function matches(o: CustomerOrderRow, q: CustomerOrderListQuery): boolean {
 			return false;
 	}
 	if (
-		q.itemStatus.length &&
-		!o.items.some((i) => q.itemStatus.includes(i.status))
+		q.itemsStatus.length &&
+		!o.items.some((i) => q.itemsStatus.includes(i.status))
 	)
 		return false;
 	if (q.paymentStatus.length && !q.paymentStatus.includes(o.paymentStatus))
 		return false;
-	if (q.channel.length && !q.channel.includes(o.channel)) return false;
 	if (q.catalogId && !o.items.some((i) => i.catalogId === q.catalogId))
 		return false;
 
