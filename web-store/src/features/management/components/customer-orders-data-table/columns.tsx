@@ -3,12 +3,7 @@ import { ChevronDown, ChevronRight } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { formatCents, formatDate, isPast } from "@/lib/format";
 import { cn } from "@/lib/utils";
-import {
-	ItemThumbs,
-	OrderStatusBadges,
-	PaymentStatusBadge,
-	SortableHeader,
-} from "../../schemas/cells";
+import { PaymentStatusBadge, SortableHeader } from "../../schemas/cells";
 import {
 	CHANNEL_LABEL,
 	type CustomerOrderRow,
@@ -22,7 +17,6 @@ export const columns = columnHelper.columns([
 	columnHelper.display({
 		id: "expander",
 		header: () => null,
-		// size: 40,
 		cell: ({ row }) =>
 			row.getCanExpand() ? (
 				<Button
@@ -78,45 +72,130 @@ export const columns = columnHelper.columns([
 	}),
 
 	// ---------- O que foi pedido ----------
-	columnHelper.display({
-		id: "items",
-		header: "Peças",
-		cell: ({ row }) => (
-			<ItemThumbs
-				items={row.original.items}
-				totalQuantity={row.original.totalQuantity}
-			/>
+	// columnHelper.display({
+	// 	id: "items",
+	// 	header: "Peças",
+	// 	cell: ({ row }) => (
+	// 		<ItemThumbs
+	// 			items={row.original.items}
+	// 			totalQuantity={row.original.totalQuantity}
+	// 		/>
+	// 	),
+	// }),
+	// columnHelper.display({
+	// 	id: "statusSummary",
+	// 	header: "Situação dos itens",
+	// 	cell: ({ row }) => (
+	// 		<OrderStatusBadges summary={row.original.statusSummary} />
+	// 	),
+	// }),
+
+	// ---------- Data ----------
+	// columnHelper.accessor("orderedAt", {
+	// 	header: ({ column }) => (
+	// 		<SortableHeader
+	// 			title="Pedido em"
+	// 			sorted={column.getIsSorted()}
+	// 			onToggle={column.getToggleSortingHandler()}
+	// 		/>
+	// 	),
+	// 	cell: ({ row }) => {
+	// 		const value = row.original.nextPromisedAt;
+	// 		return (
+	// 			<div className="">
+	// 				<span className="whitespace-nowrap">
+	// 					{formatDate(row.original.orderedAt)}
+	// 				</span>
+	// 				{!value ? (
+	// 					<span className="text-muted-foreground">-</span>
+	// 				) : (
+	// 					<span
+	// 						className={cn(isPast(value) && "font-medium text-destructive")}
+	// 					>
+	// 						{formatDate(value)}
+	// 						{isPast(value) && " (atrasado)"}
+	// 					</span>
+	// 				)}
+	// 			</div>
+	// 		);
+	// 	},
+	// }),
+	columnHelper.accessor((row) => row.orderedAt, {
+		id: "dates",
+		header: ({ column }) => (
+			<div className="flex flex-col items-center">
+				<span>Pedido em /</span>
+				<span>Próx. previsão</span>
+			</div>
 		),
-	}),
-	columnHelper.display({
-		id: "statusSummary",
-		header: "Situação dos itens",
-		cell: ({ row }) => (
-			<OrderStatusBadges summary={row.original.statusSummary} />
-		),
+		cell: ({ row }) => {
+			const value = row.original.nextPromisedAt;
+			return (
+				<div className="flex flex-col items-center">
+					<span className="whitespace-nowrap">
+						{formatDate(row.original.orderedAt)}
+					</span>
+					{!value ? (
+						<span className="text-muted-foreground">-</span>
+					) : (
+						<span
+							className={cn(isPast(value) && "font-medium text-destructive")}
+						>
+							{formatDate(value)}
+							{isPast(value) && " (atrasado)"}
+						</span>
+					)}
+				</div>
+			);
+		},
 	}),
 
 	// ---------- Prazo ----------
-	columnHelper.accessor("nextPromisedAt", {
+	// columnHelper.accessor("nextPromisedAt", {
+	// 	header: ({ column }) => (
+	// 		<SortableHeader
+	// 			title="Previsão"
+	// 			sorted={column.getIsSorted()}
+	// 			onToggle={column.getToggleSortingHandler()}
+	// 		/>
+	// 	),
+	// 	cell: (info) => {
+	// 		const value = info.getValue();
+	// 		if (!value) return <span className="text-muted-foreground">-</span>;
+	// 		return (
+	// 			<span className={cn(isPast(value) && "font-medium text-destructive")}>
+	// 				{formatDate(value)}
+	// 				{isPast(value) && " (atrasado)"}
+	// 			</span>
+	// 		);
+	// 	},
+	// }),
+	// ---------- Dinheiro ----------
+	// columnHelper.display({
+	// 	id: "",
+	// 	header: "Frete",
+	// 	cell: (info) => (
+	// 		<div className="text-right tabular-nums">
+	// 			{formatCents(info.getValue())}
+	// 		</div>
+	// 	),
+	// }),
+	columnHelper.accessor("freightPriceCents", {
 		header: ({ column }) => (
 			<SortableHeader
-				title="Previsão"
+				title="Frete"
+				align="right"
 				sorted={column.getIsSorted()}
 				onToggle={column.getToggleSortingHandler()}
 			/>
 		),
-		cell: (info) => {
-			const value = info.getValue();
-			if (!value) return <span className="text-muted-foreground">-</span>;
-			return (
-				<span className={cn(isPast(value) && "font-medium text-destructive")}>
-					{formatDate(value)}
-					{isPast(value) && " (atrasado)"}
-				</span>
-			);
-		},
+		cell: (info) => (
+			<div className="text-right tabular-nums">
+				{formatCents(info.getValue())}
+			</div>
+		),
 	}),
-	// ---------- Dinheiro ----------
+
 	columnHelper.accessor("totalPriceCents", {
 		header: ({ column }) => (
 			<SortableHeader
@@ -163,20 +242,6 @@ export const columns = columnHelper.columns([
 		header: "Pagamento",
 		enableSorting: false,
 		cell: (info) => <PaymentStatusBadge status={info.getValue()} />,
-	}),
-
-	// ---------- Data ----------
-	columnHelper.accessor("orderedAt", {
-		header: ({ column }) => (
-			<SortableHeader
-				title="Pedido em"
-				sorted={column.getIsSorted()}
-				onToggle={column.getToggleSortingHandler()}
-			/>
-		),
-		cell: (info) => (
-			<span className="whitespace-nowrap">{formatDate(info.getValue())}</span>
-		),
 	}),
 
 	// ---------- Ocultas por padrão ----------

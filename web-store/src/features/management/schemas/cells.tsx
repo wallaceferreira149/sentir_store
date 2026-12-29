@@ -1,5 +1,5 @@
 import { cn } from "cn";
-import { ArrowDown, ArrowUp, ImageOff } from "lucide-react";
+import { ArrowDown, ArrowUp, ArrowUpDown, ImageOff } from "lucide-react";
 import type { MouseEventHandler } from "react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -26,9 +26,8 @@ export function SortableHeader({
 	onToggle,
 	align = "left",
 }: SortableHeaderProps) {
-	const _Icon =
-		sorted === "asc" ? ArrowUp : sorted === "desc" ? ArrowDown : ArrowUp;
-
+	const Icon =
+		sorted === "asc" ? ArrowUp : sorted === "desc" ? ArrowDown : ArrowUpDown; // opcional: neutro quando não ordenado
 	return (
 		<Button
 			variant="ghost"
@@ -37,20 +36,26 @@ export function SortableHeader({
 			className={cn("-mx-2 h-8 px-2", align === "right" && "ml-auto flex")}
 		>
 			{title}
+			<Icon className={cn("ml-1.5 h-4 w-4", !sorted && "opacity-40")} />{" "}
 		</Button>
 	);
 }
 // ---------- Status dos items ----------
 
-const ITEM_STATUS_CLASS: Record<OrderItemsStatus, string> = {
+export const ITEM_STATUS_CLASS: Record<OrderItemsStatus, string> = {
 	DRAFT: "bg-muted text-muted-foreground",
 	CONFIRMED: "bg-blue-100 text-blue-800 dark:bg-blue-950 dark:text-blue-300",
 	ORDERED:
 		"bg-indigo-100 text-indigo-800 dark:bg-indigo-950 dark:text-indigo-300",
 	SHIPPED: "bg-amber-100 text-amber-800 dark:bg-amber-950 dark:text-amber-300",
 	RECEIVED:
+		"bg-teal-100 text-teal-800 dark:bg-teal-950 dark:text-teal-300 font-semibold",
+	READY_TO_DELIVERY:
+		"bg-purple-100 text-purple-800 dark:bg-purple-950 dark:text-purple-300",
+	DELIVERED:
 		"bg-emerald-100 text-emerald-800 dark:bg-emerald-950 dark:text-emerald-300 font-semibold",
-	DELIVERED: "bg-muted text-muted-foreground",
+	RETURNED:
+		"bg-orange-100 text-orange-800 dark:bg-orange-950 dark:text-orange-300",
 	CANCELLED: "bg-red-100 text-red-800 dark:bg-red-950 dark:text-red-300",
 };
 
@@ -80,11 +85,11 @@ export function OrderStatusBadges({
 
 // ---------- Pagamento ----------
 const PAYMENT_STATUS_CLASS: Record<PaymentStatus, string> = {
-	NOT_DUE: "bg-muted text-muted-foregrount",
+	NOT_DUE: "bg-muted text-muted-foreground",
 	PENDING: "bg-red-100 text-red-800 dark:bg-red-950 dark:text-red-300",
 	PARTIAL: "bg-amber-100 text-amber-800 dark:bg-amber-950 dark:text-amber-300",
 	SETTLED:
-		"bg-emerald-100 text-emerald-800 dark:bg-emerald-950 dark:text-emerald-300",
+		"bg-emerald-100 text-emerald-800 dark:bg-emerald-950 dark:text-emerald-300 font-semibold",
 };
 
 export function PaymentStatusBadge({ status }: { status: PaymentStatus }) {

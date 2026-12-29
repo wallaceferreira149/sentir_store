@@ -1,4 +1,6 @@
+import { ImageOff } from "lucide-react";
 import { Fragment } from "react/jsx-runtime";
+import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import {
 	Select,
@@ -15,26 +17,86 @@ import {
 	TableHeader,
 	TableRow,
 } from "@/components/ui/table";
+import { formatCents } from "@/lib/format";
 import { cn } from "@/lib/utils";
 import { useCustomerOrdersTable } from "../../hooks/use-customer-orders-table";
+import { ITEM_STATUS_CLASS } from "../../schemas/cells";
 import {
+	type CustomerOrderItemRow,
 	type CustomerOrderRow,
 	ORDER_ITEM_STATUS_LABEL,
 } from "../../schemas/customer-order";
 
 function OrderItemsPreview({ order }: { order: CustomerOrderRow }) {
+	function itemLabel(i: CustomerOrderItemRow) {
+		return `${i.productName} - ${i.color} - ${i.size} x ${i.quantity}`;
+	}
 	return (
-		<ul className="space-y-1 text-sm">
-			{order.items.map((item) => (
-				<li key={item.id} className="flex gap-3">
-					<span className="font-medium">{item.productName}</span>
-					<span className="text-muted-foreground">
-						{item.color} · {item.size} · {item.quantity}x
-					</span>
-					<span className="">{ORDER_ITEM_STATUS_LABEL[item.status]}</span>
-				</li>
-			))}
-		</ul>
+		<Table className="space-y-1 text-sm">
+			<TableHeader>
+				<TableRow>
+					<TableHead></TableHead>
+					<TableHead>Código</TableHead>
+					<TableHead>Produto</TableHead>
+					<TableHead>Custo (R$)</TableHead>
+					<TableHead>Desconto (R$)</TableHead>
+					<TableHead>Total (R$)</TableHead>
+					<TableHead>Status</TableHead>
+				</TableRow>
+			</TableHeader>
+			<TableBody>
+				{order.items.map((item) => (
+					<TableRow key={item.id}>
+						<TableCell className="">
+							{item.photoUrl ? (
+								<img
+									src={item.photoUrl}
+									alt={item.productName}
+									title={itemLabel(item)}
+									loading="lazy"
+									className="size-9 rounded-md border-2 border-background bg-muted object-cover"
+								/>
+							) : (
+								<div
+									title={itemLabel(item)}
+									className="flex size-9 items-center justify-center rounded-md border-2 border-background bg-muted"
+								>
+									<ImageOff className="size-4 text-muted-foreground" />
+								</div>
+							)}
+						</TableCell>
+						<TableCell className="">{item.productCode}</TableCell>
+						<TableCell className="">
+							{item.quantity}x ·{" "}
+							<span className="font-semibold">{item.productName} · </span>
+							<span className="text-muted-foreground">
+								{item.color} · {item.size}
+							</span>
+						</TableCell>
+						<TableCell className="text-muted-foreground">
+							{formatCents(item.unitPriceCents)}
+						</TableCell>
+						<TableCell className="text-muted-foreground">
+							{formatCents(item.discountCents)}
+						</TableCell>
+						<TableCell className="text-muted-foreground">
+							{formatCents(item.totalPriceCents)}
+						</TableCell>
+						<TableCell className="text-muted-foreground">
+							<Badge
+								variant="outline"
+								className={cn(
+									"border-transparent",
+									ITEM_STATUS_CLASS[item.status],
+								)}
+							>
+								{ORDER_ITEM_STATUS_LABEL[item.status]}
+							</Badge>
+						</TableCell>
+					</TableRow>
+				))}
+			</TableBody>
+		</Table>
 	);
 }
 
@@ -59,7 +121,7 @@ export function CustomerOrdersTable() {
 	const from = total === 0 ? 0 : query.page * query.pageSize + 1;
 	const to = Math.min((query.page + 1) * query.pageSize, total);
 
-	console.log({ data, error, isPending, isError });
+	console.log(data);
 
 	return (
 		<div className="space-y-4">
