@@ -9,12 +9,18 @@
 // Additionally, you should also exclude this file from your linter and/or formatter to prevent it from being checked or modified.
 
 import { Route as rootRouteImport } from './routes/__root'
+import { Route as IndexRouteImport } from './routes/index'
 import { Route as ManageRouteImport } from './routes/_manage'
 import { Route as ManageCustomerOrdersRouteImport } from './routes/_manage/customer-orders'
 import { Route as ManageCustomersRouteImport } from './routes/_manage/customers'
 import { Route as ManageDashboardRouteImport } from './routes/_manage/dashboard'
 import { Route as ManageExampleRouteImport } from './routes/_manage/example'
 
+const IndexRoute = IndexRouteImport.update({
+  id: '/',
+  path: '/',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ManageRoute = ManageRouteImport.update({
   id: '/_manage',
   getParentRoute: () => rootRouteImport,
@@ -41,14 +47,14 @@ const ManageExampleRoute = ManageExampleRouteImport.update({
 } as any)
 
 export interface FileRoutesByFullPath {
-  '/': typeof ManageRouteWithChildren
+  '/': typeof IndexRoute
   '/customer-orders': typeof ManageCustomerOrdersRoute
   '/customers': typeof ManageCustomersRoute
   '/dashboard': typeof ManageDashboardRoute
   '/example': typeof ManageExampleRoute
 }
 export interface FileRoutesByTo {
-  '/': typeof ManageRouteWithChildren
+  '/': typeof IndexRoute
   '/customer-orders': typeof ManageCustomerOrdersRoute
   '/customers': typeof ManageCustomersRoute
   '/dashboard': typeof ManageDashboardRoute
@@ -56,6 +62,7 @@ export interface FileRoutesByTo {
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
+  '/': typeof IndexRoute
   '/_manage': typeof ManageRouteWithChildren
   '/_manage/customer-orders': typeof ManageCustomerOrdersRoute
   '/_manage/customers': typeof ManageCustomersRoute
@@ -69,6 +76,7 @@ export interface FileRouteTypes {
   to: '/' | '/customer-orders' | '/customers' | '/dashboard' | '/example'
   id:
     | '__root__'
+    | '/'
     | '/_manage'
     | '/_manage/customer-orders'
     | '/_manage/customers'
@@ -77,11 +85,19 @@ export interface FileRouteTypes {
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
+  IndexRoute: typeof IndexRoute
   ManageRoute: typeof ManageRouteWithChildren
 }
 
 declare module '@tanstack/react-router' {
   interface FileRoutesByPath {
+    '/': {
+      id: '/'
+      path: '/'
+      fullPath: '/'
+      preLoaderRoute: typeof IndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/_manage': {
       id: '/_manage'
       path: ''
@@ -138,6 +154,7 @@ const ManageRouteWithChildren =
   ManageRoute._addFileChildren(ManageRouteChildren)
 
 const rootRouteChildren: RootRouteChildren = {
+  IndexRoute: IndexRoute,
   ManageRoute: ManageRouteWithChildren,
 }
 export const routeTree = rootRouteImport
