@@ -4,6 +4,7 @@ import axios, {
 	type AxiosRequestConfig,
 } from "axios";
 import { auth } from "@/features/auth/auth";
+import { ApiError } from "./apiError";
 
 // Base URL: em dev usa o proxy do Vite (/api -> localhost:8080);
 // em produção, preencha VITE_API_URL com a URL do backend.
@@ -85,10 +86,12 @@ api.interceptors.response.use(
 			problem.detail = error.message ?? "Erro de rede";
 		}
 
+		// TODO: Corrigir com a classe ApiError
 		// Lança ApiError compatível com o usado em src/lib/api.ts
-		const ApiErrorClass = (globalThis as any).___ApiErrorClass;
+		// const ApiErrorClass = (globalThis as any).___ApiErrorClass;
 		if (typeof ApiErrorClass === "function") {
-			throw new ApiErrorClass(problem.status, problem);
+			throw new ApiError(problem.status, problem);
+			// throw new ApiErrorClass(problem.status, problem);
 		}
 
 		// Fallback: lança erro estruturado

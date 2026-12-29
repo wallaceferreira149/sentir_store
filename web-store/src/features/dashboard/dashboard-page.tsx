@@ -1,6 +1,7 @@
 import { useQuery } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
 import { ArrowRight, BookOpen, Users } from "lucide-react";
+import { httpClient } from "@/api/httpClient";
 import {
 	Card,
 	CardContent,
@@ -9,7 +10,6 @@ import {
 	CardTitle,
 } from "@/components/ui/card";
 import { listarClientes, type Pagina } from "@/features/clientes/api";
-import { api } from "@/lib/api";
 import { auth } from "../auth/auth";
 
 interface ResumoCatalogo {
@@ -29,7 +29,7 @@ export function DashboardPage() {
 	const catalogos = useQuery({
 		queryKey: ["catalogos-total"],
 		queryFn: () =>
-			api.get<Pagina<ResumoCatalogo>>("/api/v1/catalogos?tamanho=1"),
+			httpClient.get<Pagina<ResumoCatalogo>>("/api/v1/catalogos?tamanho=1"),
 	});
 
 	return (
@@ -55,7 +55,7 @@ export function DashboardPage() {
 					</CardHeader>
 					<CardContent>
 						<Link
-							to="/clientes"
+							to="/customers"
 							className="inline-flex items-center gap-1 text-sm font-medium text-primary"
 						>
 							Gerenciar clientes
@@ -98,7 +98,7 @@ export function DashboardPage() {
 						<p>
 							Cadastre a cliente e envie o código de acesso pelo WhatsApp.{" "}
 							<Link
-								to="/clientes/novo"
+								to="/customers"
 								className="font-medium text-primary underline-offset-4 hover:underline"
 							>
 								Cadastrar agora
