@@ -2,18 +2,14 @@ package dev.arcanus.api_store.modules.store.entities;
 
 import dev.arcanus.api_store.domain.entities.BaseEntity;
 import dev.arcanus.api_store.domain.exceptions.BusinessStoreException;
-import dev.arcanus.api_store.modules.store.utils.PhoneConverter;
 import dev.arcanus.api_store.modules.store.utils.SlugGenerator;
 import dev.arcanus.api_store.modules.store.utils.TextNormalizer;
 import dev.arcanus.api_store.modules.store.value_objects.Address;
 import dev.arcanus.api_store.modules.store.value_objects.Email;
-import dev.arcanus.api_store.modules.store.value_objects.Phone;
 import dev.arcanus.api_store.modules.store.value_objects.PixKey;
 import jakarta.persistence.*;
 import org.hibernate.validator.constraints.br.CNPJ;
 
-import java.math.BigDecimal;
-import java.math.RoundingMode;
 import java.util.Locale;
 import java.util.Objects;
 import java.util.Optional;
@@ -46,7 +42,7 @@ public class Manufacturer extends BaseEntity {
 
     // ---------- Dados do fabricante -----------
 
-    @Column(nullable = false, length =  NAME_MAX)
+    @Column(nullable = false, length = NAME_MAX)
     private String name;
 
     @Column(nullable = false, unique = true, length = SlugGenerator.SLUG_MAX)
@@ -60,8 +56,7 @@ public class Manufacturer extends BaseEntity {
     private String cnpj;
 
     // ---------- Contato -----------
-
-
+    
     @Embedded
     private Email email;
 
@@ -74,10 +69,7 @@ public class Manufacturer extends BaseEntity {
     @Embedded
     private Address address;
 
-    // ---------- Condições comerciais -----------
-
-    @Column(precision = 12, scale = 2)
-    private BigDecimal minimumOrderValue;
+    // ---------- Dados comerciais -----------
 
     @Embedded
     @AttributeOverride(name = "type", column = @Column(name = "pix_key_tpe", length = 10))
@@ -90,7 +82,10 @@ public class Manufacturer extends BaseEntity {
     @Column(length = NOTES_MAX)
     private String notes;
 
-    protected Manufacturer() {}
+    // ---------- Construtores -----------
+
+    protected Manufacturer() {
+    }
 
     public Manufacturer(Store store, String name) {
         this.store = Objects.requireNonNull(store, "A loja que o fabricante atende é obrigatória");
@@ -132,17 +127,6 @@ public class Manufacturer extends BaseEntity {
         this.address = Objects.requireNonNull(newAddress, "Endereço é obrigatório");
     }
 
-    public void changeOrderTerms(BigDecimal minimumOrderValue) {
-
-        BigDecimal value = minimumOrderValue == null
-                ? null
-                : minimumOrderValue.setScale(2, RoundingMode.HALF_UP);
-        if (value != null && value.signum() <= 0) {
-            throw new BusinessStoreException("O valor mínimo do pedido deve ser positivo");
-        }
-        this.minimumOrderValue = value;
-    }
-
     public void changePixKey(String value) {
         this.pixKey = PixKey.parse(value);
     }
@@ -151,22 +135,58 @@ public class Manufacturer extends BaseEntity {
         this.notes = TextNormalizer.requiredText(notes, "Observações", NOTES_MAX);
     }
 
-    public void activate() { this.active = true; }
-    public void deactivate() { this.active = false; }
+    public void activate() {
+        this.active = true;
+    }
+
+    public void deactivate() {
+        this.active = false;
+    }
 
 
     // --------------- READ -----------
-    public Store getStore() { return store; }
-    public String getName() { return name; }
-    public String getSlug() { return slug; }                                   // NOVO
-    public String getLegalName() { return legalName; }                         // NOVO
-    public String getCnpj() { return cnpj; }                                   // NOVO
-    public Email getEmail() { return email; }                                  // ALTERADO
-    public String getWebsite() { return website; }                             // NOVO
-    public String getInstagram() { return instagram; }                         // NOVO
-    public BigDecimal getMinimumOrderValue() { return minimumOrderValue; }     // NOVO
-    public Optional<PixKey> getPixKey() { return Optional.ofNullable(pixKey); } // NOVO
-    public String getNotes() { return notes; }                                 // NOVO
-    public boolean isActive() { return active; }
+    public Store getStore() {
+        return store;
+    }
+
+    public String getName() {
+        return name;
+    }
+
+    public String getSlug() {
+        return slug;
+    }                                   // NOVO
+
+    public String getLegalName() {
+        return legalName;
+    }                         // NOVO
+
+    public String getCnpj() {
+        return cnpj;
+    }                                   // NOVO
+
+    public Email getEmail() {
+        return email;
+    }                                  // ALTERADO
+
+    public String getWebsite() {
+        return website;
+    }                             // NOVO
+
+    public String getInstagram() {
+        return instagram;
+    }                         // NOVO
+
+    public Optional<PixKey> getPixKey() {
+        return Optional.ofNullable(pixKey);
+    } // NOVO
+
+    public String getNotes() {
+        return notes;
+    }                                 // NOVO
+
+    public boolean isActive() {
+        return active;
+    }
 
 }

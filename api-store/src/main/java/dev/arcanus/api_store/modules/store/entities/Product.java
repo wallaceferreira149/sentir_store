@@ -5,11 +5,9 @@ import dev.arcanus.api_store.domain.entities.BaseEntity;
 import dev.arcanus.api_store.domain.exceptions.BusinessStoreException;
 import dev.arcanus.api_store.modules.auth.entites.User;
 import dev.arcanus.api_store.modules.store.utils.TextNormalizer;
-import dev.arcanus.api_store.modules.store.value_objects.Money;
 import jakarta.persistence.*;
 
 import java.math.BigDecimal;
-import java.math.RoundingMode;
 import java.util.Collections;
 import java.util.LinkedHashSet;
 import java.util.Objects;
@@ -19,8 +17,8 @@ import java.util.Set;
 @Table(
         name = "products",
         uniqueConstraints = @UniqueConstraint(
-                name = "uk_product_catalog_code",
-                columnNames = {"catalog_id", "code"}
+                name = "uk_product_manufacturer_code",
+                columnNames = {"manufacturer_id", "code"}
         )
 )
 public class Product extends BaseEntity {
@@ -33,10 +31,10 @@ public class Product extends BaseEntity {
     // O ideal é mover esses limites para ColorOption/SizeOption.
     public static final int COLOR_MAX = 60;
     public static final int SIZE_MAX = 20;
-    private static final BigDecimal ONE_HUNDRED = BigDecimal.valueOf(100);
+
     @ManyToOne(fetch = FetchType.LAZY, optional = false)
-    @JoinColumn(name = "catalog_id", nullable = false, updatable = false)
-    private Catalog catalog;
+    @JoinColumn(name = "manufacturer_id", nullable = false, updatable = false)
+    private Manufacturer manufacturer;
 
     @ManyToOne(fetch = FetchType.LAZY, optional = false)
     @JoinColumn(name = "category_id", nullable = false)
@@ -72,13 +70,6 @@ public class Product extends BaseEntity {
     )
     private Set<SizeOption> sizes = new LinkedHashSet<>();
 
-    @Embedded
-    @AttributeOverride(name = "cents", column = @Column(name = "cost_in_cents"))
-    private Money cost;
-
-    @Column(name = "commission_percent", nullable = false, precision = 5, scale = 2)
-    private BigDecimal commissionPercent = new BigDecimal("15.00");
-
     @Column(length = PHOTO_KEY_MAX)
     private String photoKey;
 
@@ -95,30 +86,14 @@ public class Product extends BaseEntity {
     protected Product() {
     }
 
-    public Product(Catalog catalog, ProductCategory category, User createdBy, String name, BigDecimal comissionPercent) {
-        this.catalog = Objects.requireNonNull(catalog, "O catálogo é obrigatório");
+    public Product(Manufacturer manufacturer, ProductCategory category, User createdBy, String name, BigDecimal comissionPercent) {
+        this.manufacturer = Objects.requireNonNull(manufacturer, "O fabricante é obrigatório");
         this.createdBy = createdBy;
         changeName(name);
         recategorize(category);
-        if (comissionPercent != null) {
-            changeCommissionPercent(comissionPercent);
-        }
-
     }
 
     // ---------- opções de cor e tamanho ----------
-
-    private static BigDecimal normalizeCommission(BigDecimal percent) {
-        if (percent == null) {
-            throw new BusinessStoreException("A comissão é obrigatória");
-        }
-
-        if (percent.signum() < 0 || percent.compareTo(ONE_HUNDRED) > 0) {
-            throw new BusinessStoreException("A comissão deve estar entre 0 e 100%");
-        }
-
-        return percent.setScale(2, RoundingMode.HALF_UP);
-    }
 
     public void addColor(ColorOption color) {
         checkColor(color);
@@ -132,7 +107,7 @@ public class Product extends BaseEntity {
 
     private void checkColor(ColorOption color) {
         Objects.requireNonNull(color, "A cor é obrigatória");
-        if (!color.belongsTo(catalog.getStore())) {
+        if (!color.belongsTo(manufacturer.getStore())) {
             throw new BusinessStoreException("A cor não pertence à loja deste produto");
         }
         if (!color.isActive()) {
@@ -152,7 +127,7 @@ public class Product extends BaseEntity {
 
     private void checkSize(SizeOption size) {
         Objects.requireNonNull(size, "O tamanho é obrigatório");
-        if (!size.belongsTo(catalog.getStore())) {
+        if (!size.belongsTo(manufacturer.getStore())) {
             throw new BusinessStoreException("O tamanho não pertence à loja deste produto");
         }
         if (!size.isActive()) {
@@ -163,14 +138,14 @@ public class Product extends BaseEntity {
     private boolean offersColor(ColorOption color) {
         return color != null
                 && color.isActive()
-                && color.belongsTo(catalog.getStore())
+                && color.belongsTo(manufacturer.getStore())
                 && colors.contains(color);
     }
 
     private boolean offersSize(SizeOption size) {
         return size != null
                 && size.isActive()
-                && size.belongsTo(catalog.getStore())
+                && size.belongsTo(manufacturer.getStore())
                 && sizes.contains(size);
     }
 
@@ -206,28 +181,15 @@ public class Product extends BaseEntity {
         this.name = TextNormalizer.requiredText(name, "Nome do produto", NAME_MAX);
     }
 
-    public void changeCommissionPercent(BigDecimal comission) {
-        catalog.requireDraft();
-        this.commissionPercent = normalizeCommission(comission);
-    }
-
     public void recategorize(ProductCategory category) {
         Objects.requireNonNull(category, "A categoria é obrigatória");
-        if (!category.belongsTo(catalog.getStore())) {
+        if (!category.belongsTo(manufacturer.getStore())) {
             throw new BusinessStoreException("A categoria não pertence à loja desse catálogo");
         }
         if (!category.isActive()) {
             throw new BusinessStoreException("A categoria não está ativa");
         }
         this.category = category;
-    }
-
-    public void changeCost(Money cost) {
-        catalog.requireDraft();
-        if (cost != null && cost.isNegative()) {
-            throw new BusinessStoreException("O custo da peça não pode ser negativo");
-        }
-        this.cost = cost;
     }
 
     public void attachPhoto(String photoKey) {
@@ -252,30 +214,14 @@ public class Product extends BaseEntity {
         return photoKey != null;
     }
 
-    public boolean hasCost() {
-        return cost != null;
-    }
-
     public boolean belongsTo(Store store) {
-        return store != null && catalog.getStore().equals(store);
+        return store != null && manufacturer.getStore().equals(store);
     }
 
     // ---------- getters ----------
 
-    /*O preço de custo + a comissão por enquanto só serão utilizados para apresentação ao usuário,
-    no item o preço é montado através do custo + comissão + frete
-    * */
-    public Money unitPrice() {
-        if (!hasCost()) {
-            throw new BusinessStoreException("O produto ainda não tem custo definido");
-        }
-        return cost.add(cost.percentage(commissionPercent));
-    }
-
-    // ---------- getters ----------
-
-    public Catalog getCatalog() {
-        return catalog;
+    public Manufacturer getManufacturer() {
+        return manufacturer;
     }
 
     public ProductCategory getCategory() {
@@ -288,14 +234,6 @@ public class Product extends BaseEntity {
 
     public String getName() {
         return name;
-    }
-
-    public Money getCost() {
-        return cost;
-    }
-
-    public BigDecimal getCommissionPercent() {
-        return commissionPercent;
     }
 
     public String getPhotoKey() {
