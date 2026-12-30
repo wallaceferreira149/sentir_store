@@ -11,6 +11,7 @@ import org.hibernate.annotations.CreationTimestamp;
 
 import java.math.BigDecimal;
 import java.time.Instant;
+import java.time.LocalDate;
 import java.util.Objects;
 
 import static dev.arcanus.api_store.modules.store.entities.ColorOption.COLOR_LABEL_MAX;
@@ -29,8 +30,8 @@ public class CustomerOrderItem extends BaseEntity {
     private CustomerOrder order;
 
     @ManyToOne(fetch = FetchType.LAZY, optional = false)
-    @JoinColumn(name = "product_id", nullable = false)
-    private Product product;
+    @JoinColumn(name = "catalog_item_id", nullable = false)
+    private CatalogItem catalogItem;
 
     // ---------- Snapshot do produto no momento do pedido (caso mude no futuro) ----------
 
@@ -112,29 +113,36 @@ public class CustomerOrderItem extends BaseEntity {
     }
 
     static CustomerOrderItem draft(
-            CustomerOrder order, Product product,
+            CustomerOrder order, CatalogItem catalogItem,
             int quantity, ColorOption colorOption, SizeOption sizeOption, String notes,
-            User createdBy
+            User createdBy, LocalDate today
     ) {
+        Objects.requireNonNull(catalogItem, "O item do catálogo a que pertence a ordem é obrigatório");
+        if (!catalogItem.getCatalog().isOpenFor(today)) {
+            throw new BusinessStoreException("O catálogo não está aberto para pedidos");
+        }
+        Product product = catalogItem.getProduct();
+        product.requireOffers(colorOption, sizeOption);
+
         var item = new CustomerOrderItem();
         item.order = Objects.requireNonNull(order, "O pedido do cliente é obrigatório");
-        item.product = Objects.requireNonNull(product, "O produto solicitado é obrigatório");
+        item.catalogItem = catalogItem;
         item.createdBy = Objects.requireNonNull(createdBy, "O usuário que criou lançou o pedido é obrigatório");
         item.productCode = product.getCode();
-        item.colorOption = Objects.requireNonNull(colorOption, "A opção de cor é obrigatória");
+        item.colorOption = colorOption;
         item.color = colorOption.getLabel();
-        item.sizeOption = Objects.requireNonNull(sizeOption, "A opção de tamanho é obrigatória");
+        item.sizeOption = sizeOption;
         item.size = sizeOption.getLabel();
         item.notes = TextNormalizer.requiredText(notes, "Observação", NOTES_MAX);
-        item.snapshotPriceFrom(product);
+        item.snapshotPrice();
         item.changeQuantity(quantity);
         return item;
     }
 
 
     // ---------- consultas ----------
-    public boolean matches(Product product, ColorOption colorOption, SizeOption sizeOption) {
-        return Objects.equals(this.product, product)
+    public boolean matches(CatalogItem catalogItem, ColorOption colorOption, SizeOption sizeOption) {
+        return Objects.equals(this.catalogItem.getProduct(), catalogItem.getProduct())
                 && Objects.equals(this.colorOption, colorOption)
                 && Objects.equals(this.sizeOption, sizeOption)
                 ;
@@ -143,6 +151,7 @@ public class CustomerOrderItem extends BaseEntity {
     public Money profit() {
         return getTotalPrice().subtract(unitCost.multiply(quantity));
     }
+
 
     // ---------- Mundanças permitidas enquanto a ordem estiver em rascunho ----------
 
@@ -161,7 +170,7 @@ public class CustomerOrderItem extends BaseEntity {
 
     void changeVariant(ColorOption colorOption, SizeOption sizeOption) {
         requireDraft("alterar cor/tamanho");
-        product.requireOffers(colorOption, sizeOption);
+        catalogItem.getProduct().requireOffers(colorOption, sizeOption);
         this.colorOption = Objects.requireNonNull(colorOption);
         this.sizeOption = Objects.requireNonNull(sizeOption);
         this.color = colorOption.getLabel();
@@ -180,7 +189,7 @@ public class CustomerOrderItem extends BaseEntity {
 
     void reprice() {
         requireDraft("recalcular o preço");
-        snapshotPriceFrom(product);
+        snapshotPrice();
         if (discount.isGreaterThan(grossTotal())) {
             this.discount = grossTotal();
         }
@@ -245,7 +254,7 @@ public class CustomerOrderItem extends BaseEntity {
     }
 
 
-    // ---------- métodos auxiliares ----------
+    // ---------- métodos internos ----------
 
     private void requireDraft(String action) {
         if (status != OrderItemStatus.DRAFT) {
@@ -261,13 +270,13 @@ public class CustomerOrderItem extends BaseEntity {
         this.totalPrice = grossTotal().subtract(discount);
     }
 
-    private void snapshotPriceFrom(Product product) {
-        if (!product.hasCost()) {
+    private void snapshotPrice() {
+        if (!catalogItem.hasCost()) {
             throw new BusinessStoreException("O produto não possui custo definido para compor o pedido");
         }
-        this.unitCost = product.getCost();
-        this.commissionPercent = product.getCommissionPercent();
-        this.unitPrice = unitCost.add(unitCost.percentage(commissionPercent));
+        this.unitCost = catalogItem.getOriginalCost(); //Preço original
+        this.commissionPercent = catalogItem.getCommissionPercent();
+        this.unitPrice = catalogItem.unitPrice(); //Preço para cliente: Preço original - desconto do fabricante + comissão da loja
     }
 
     private void transitionTo(OrderItemStatus next) {
@@ -284,7 +293,11 @@ public class CustomerOrderItem extends BaseEntity {
     }
 
     public Product getProduct() {
-        return this.product;
+        return this.catalogItem.getProduct();
+    }
+
+    public CatalogItem getCatalogItem() {
+        return this.catalogItem;
     }
 
     public int getQuantity() {

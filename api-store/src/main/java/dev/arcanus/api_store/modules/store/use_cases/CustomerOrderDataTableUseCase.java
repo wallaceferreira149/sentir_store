@@ -135,7 +135,7 @@ public class CustomerOrderDataTableUseCase {
 
     private CustomerOrderItemRowResponse toItemRowResponse(CustomerOrderItem item) {
         var product = item.getProduct();
-        var catalog = product.getCatalog();
+        var catalog = item.getCatalogItem().getCatalog();
         return new CustomerOrderItemRowResponse(
                 item.getId(),
                 product.getId(),

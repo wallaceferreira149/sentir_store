@@ -9,6 +9,7 @@ import jakarta.persistence.*;
 import org.hibernate.annotations.CreationTimestamp;
 
 import java.time.Instant;
+import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
@@ -94,11 +95,18 @@ public class CustomerOrder extends BaseEntity {
 
     // ---------- Escolha de itens pelo cliente ----------
 
+    private static Money sum(List<CustomerOrderItem> items, Function<CustomerOrderItem, Money> f) {
+        return items.stream().map(f).reduce(Money.zero(), Money::add);
+    }
+
+    // ---------- Comportamento ----------
+
     public CustomerOrderItem addItem(
-            Product product, int quantity, ColorOption colorOption, SizeOption sizeOption,
+            CatalogItem catalogItem, int quantity, ColorOption colorOption, SizeOption sizeOption,
             String notes, User createdBy
     ) {
-        Objects.requireNonNull(product, "O produto é obrigatório");
+        Objects.requireNonNull(catalogItem, "O produto do catalogo é obrigatório");
+        Product product = catalogItem.getProduct();
         if (!product.belongsTo(store)) {
             throw new BusinessStoreException("O produto não pertence a esta loja");
         }
@@ -113,7 +121,7 @@ public class CustomerOrder extends BaseEntity {
 
         var existing = items.stream()
                 .filter(
-                        item -> item.getStatus() == OrderItemStatus.DRAFT && item.matches(product, colorOption, sizeOption))
+                        item -> item.getStatus() == OrderItemStatus.DRAFT && item.matches(catalogItem, colorOption, sizeOption))
                 .findFirst();
         if (existing.isPresent()) {
             var item = existing.get();
@@ -121,12 +129,10 @@ public class CustomerOrder extends BaseEntity {
             return item;
         }
 
-        var item = CustomerOrderItem.draft(this, product, quantity, colorOption, sizeOption, notes, createdBy);
+        var item = CustomerOrderItem.draft(this, catalogItem, quantity, colorOption, sizeOption, notes, createdBy, LocalDate.now());
         items.add(item);
         return item;
     }
-
-    // ---------- Comportamento ----------
 
     public void changeItemQuantity(CustomerOrderItem item, int quantity) {
         requiredOwned(item);
@@ -148,6 +154,8 @@ public class CustomerOrder extends BaseEntity {
         item.reprice();
     }
 
+    // ---------- Fluxo do pedido ----------
+
     public void removeDraftItem(CustomerOrderItem item) {
         requiredOwned(item);
         if (item.getStatus() != OrderItemStatus.DRAFT) {
@@ -155,8 +163,6 @@ public class CustomerOrder extends BaseEntity {
         }
         items.remove(item);
     }
-
-    // ---------- Fluxo do pedido ----------
 
     // cliente autoriza todos os itens em rascunho: DRAFT -> CONFIRMED
     public void confirmAll(Instant now) {
@@ -235,6 +241,8 @@ public class CustomerOrder extends BaseEntity {
         return payment;
     }
 
+    // ---------- valores ----------
+
     // a ordem dos if importa para a definição do status
     private void refreshPaymentStatus() {
         var due = amountDue();
@@ -251,8 +259,6 @@ public class CustomerOrder extends BaseEntity {
         }
 
     }
-
-    // ---------- valores ----------
 
     public Money totalPrice() {
         return sum(activeItems(), CustomerOrderItem::getTotalPrice);
@@ -292,11 +298,11 @@ public class CustomerOrder extends BaseEntity {
         return amountDue().subtractOrZero(amountPaid());
     }
 
+    // ---------- situação derivada, status está no item e não no pedido ----------
+
     public boolean isSettled() {
         return !outstandingBalance().isGreaterThan(Money.zero());
     }
-
-    // ---------- situação derivada, status está no item e não no pedido ----------
 
     public boolean isEmpty() {
         return items.isEmpty();
@@ -311,11 +317,11 @@ public class CustomerOrder extends BaseEntity {
         return !active.isEmpty() && active.stream().allMatch(i -> i.getStatus() == OrderItemStatus.DELIVERED);
     }
 
+    // ---------- métodos internos ----------
+
     public boolean belongsTo(Store store) {
         return this.store.equals(store);
     }
-
-    // ---------- métodos internos ----------
 
     private List<CustomerOrderItem> activeItems() {
         return items.stream().filter(item -> item.getStatus() != OrderItemStatus.CANCELLED).toList();
@@ -326,16 +332,12 @@ public class CustomerOrder extends BaseEntity {
             throw new BusinessStoreException("O item não pertence a este pedido");
         }
         boolean owned = items.stream().anyMatch(i ->
-                    i == item
-                    || (i.getId() != null && i.getId().equals(item.getId()))
-                );
+                i == item
+                        || (i.getId() != null && i.getId().equals(item.getId()))
+        );
         if (!owned) {
             throw new BusinessStoreException("O item não pertence a este pedido");
         }
-    }
-
-    private static Money sum(List<CustomerOrderItem> items, Function<CustomerOrderItem, Money> f) {
-        return items.stream().map(f).reduce(Money.zero(), Money::add);
     }
 
     // getters (coleções somente leitura), sem setters
@@ -375,6 +377,8 @@ public class CustomerOrder extends BaseEntity {
         return paymentStatus;
     }
 
-    public Instant getCreatedAt() { return createdAt; }
+    public Instant getCreatedAt() {
+        return createdAt;
+    }
 
 }
