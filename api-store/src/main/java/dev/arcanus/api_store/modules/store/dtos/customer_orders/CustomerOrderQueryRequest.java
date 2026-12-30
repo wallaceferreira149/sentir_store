@@ -3,6 +3,7 @@ package dev.arcanus.api_store.modules.store.dtos.customer_orders;
 import dev.arcanus.api_store.modules.store.value_objects.OrderItemStatus;
 import dev.arcanus.api_store.modules.store.value_objects.PaymentStatus;
 import jakarta.validation.constraints.*;
+import org.springframework.format.annotation.DateTimeFormat;
 
 import java.time.LocalDate;
 import java.util.List;
@@ -12,7 +13,7 @@ public record CustomerOrderQueryRequest(
         Integer page,
 
         @Positive(message = "o tamanho da página deve ser um número positivo")
-        @Max(value = 50, message = "o máximo de items por página é 50")
+        @Max(value = PAGE_SIZE_MAX, message = "o máximo de items por página é 50")
         Integer pageSize,
 
         @Pattern(
@@ -46,14 +47,17 @@ public record CustomerOrderQueryRequest(
 
         Boolean hideFinished,
 
+        @DateTimeFormat(iso = DateTimeFormat.ISO.DATE)
         LocalDate orderedFrom,
 
+        @DateTimeFormat(iso = DateTimeFormat.ISO.DATE)
         LocalDate orderedTo
 ) {
     public static final int DEFAULT_PAGE = 0;
     public static final int DEFAULT_PAGE_SIZE = 20;
     public static final String DEFAULT_SORT_BY = "orderAt";
     public static final String DEFAULT_SORT_DIR = "desc";
+    public static final int PAGE_SIZE_MAX = 50;
 
     public CustomerOrderQueryRequest {
         page = page == null ? DEFAULT_PAGE : page;
@@ -67,22 +71,9 @@ public record CustomerOrderQueryRequest(
         hideFinished = hideFinished == null || hideFinished;
     }
 
-    public CustomerOrderQueryRequest() {
-        this(
-                DEFAULT_PAGE,
-                DEFAULT_PAGE_SIZE,
-                DEFAULT_SORT_BY,
-                DEFAULT_SORT_DIR,
-                null,
-                List.of(),
-                List.of(),
-                null,
-                null,
-                false,
-                true,
-                null,
-                null
-        );
+    @AssertTrue(message = "a data inicial não pode ser posterior à final")
+    public boolean isDateRangeValid() {
+        return orderedFrom == null || orderedTo == null || !orderedFrom.isAfter(orderedTo);
     }
 
 

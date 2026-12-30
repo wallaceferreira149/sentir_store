@@ -1,46 +1,66 @@
 spring:
   application:
-    name: api-store
+    name: api-store # Nome lógico da aplicação nos logs, métricas e service discovery
+
   profiles:
-    default: dev
+    default: prod # Perfil padrão caso nenhum seja informado (opções comuns: dev, test, prod)
+    # Não fixe "active: dev" aqui para não vazar configuração de desenvolvimento em produção.
+    # Em dev, ative via variável de ambiente: SPRING_PROFILES_ACTIVE=dev ou na IDE.
     active: dev
+
   jpa:
-    open-in-view: false
+    open-in-view: false # Fecha a sessão do Hibernate após o @Transactional, evitando queries na view/controller (opções: true | false)
     hibernate:
-      ddl-auto: update
+      ddl-auto: validate # Valida se as entidades batem com o banco sem alterá-lo (opções: none | validate | update | create | create-drop)
     properties:
       hibernate:
+        default_batch_fetch_size: 50 # Agrupa carregamentos lazy em lotes de até 50 IDs (evita problema N+1)
         jdbc:
-          time_zone: UTC
+          time_zone: UTC # Garante gravação e leitura de datas/horas sempre em UTC no banco
+
   flyway:
-    enabled: false
-    locations: classpath:db/migration
+    enabled: true # Ativa migrações versionadas automaticamente em produção (opções: true | false)
+    locations: # Pastas onde o Flyway procura scripts SQL versionados (V1__..., V2__...)
+      - classpath:db/migration
+
   servlet:
     multipart:
-      max-file-size: 20MB
-      max-request-size: 25MB
+      max-file-size: 20MB # Tamanho máximo permitido por arquivo individual enviado via upload
+      max-request-size: 25MB # Tamanho máximo total da requisição multipart (soma de todos os arquivos + campos)
+
   jackson:
-    default-property-inclusion: non_null
+    default-property-inclusion: non_null # Omite campos nulos nas respostas JSON (opções: always | non_null | non_absent | non_empty | non_default)
 
 server:
-  port: 8080
+  port: ${SERVER_PORT:8080} # Porta HTTP onde a API escuta (usa 8080 se a variável não existir)
 
 app:
   jwt:
-    secret: ${APP_JWT_SECRET:dev-apenas-nao-use-em-producao-renata-store-2026}
-    access-ttl: PT8H
-    refresh-ttl: P7D
+    secret: ${APP_JWT_SECRET} # Chave secreta para assinar tokens JWT (obrigatória via env em produção)
+    access-ttl: PT8H # Tempo de vida do access token em formato ISO-8601 (ex: PT15M, PT1H, PT8H)
+    refresh-ttl: P7D # Tempo de vida do refresh token em formato ISO-8601 (ex: P7D = 7 dias, P30D = 30 dias)
+
   armazenamento:
-    tipo: local
-    diretorio: ${APP_ARMAZENAMENTO_DIR:.dados/arquivos}
+    tipo: ${APP_ARMAZENAMENTO_TIPO:local} # Estratégia de storage da aplicação (ex: local | s3 | gcs)
+    diretorio: ${APP_ARMAZENAMENTO_DIR:/var/lib/api-store/arquivos} # Caminho base para salvar arquivos quando tipo = local
+
   admin:
-    email: ${APP_ADMIN_EMAIL:admin@renatastore.local}
-    senha: ${APP_ADMIN_PASSWORD:admin123456}
+    email: ${APP_ADMIN_EMAIL} # E-mail do administrador inicial criado pelo sistema (obrigatório via env em prod)
+    senha: ${APP_ADMIN_PASSWORD} # Senha do administrador inicial (obrigatória via env em prod)
+
   seguranca:
-    tentativas-login: 5
-    janela-tentativas: PT15M
-    bloqueio: PT15M
+    tentativas-login: 5 # Quantidade máxima de falhas de login antes do bloqueio temporário
+    janela-tentativas: PT15M # Janela de tempo para contabilizar as tentativas inválidas (ISO-8601)
+    bloqueio: PT15M # Tempo que o usuário/IP permanece bloqueado após exceder o limite (ISO-8601)
+
   cors:
-    origens: ${APP_CORS_ORIGENS:http://localhost:5173}
+    origens: ${APP_CORS_ORIGENS} # Origens permitidas no CORS separadas por vírgula (ex: https://minhaloja.com.br)
+
   site:
-    url: ${APP_SITE_URL:http://localhost:5173}
+    url: ${APP_SITE_URL} # URL pública do frontend usada em links de e-mail, redirecionamentos, etc.
+
+logging:
+  level:
+    root: INFO # Nível global de log em produção (opções: ERROR | WARN | INFO | DEBUG | TRACE)
+    dev.arcanus.api_store: INFO # Nível de log do seu pacote principal em produção
+    org.springframework: WARN # Reduz verbosidade de logs internos do Spring em produção

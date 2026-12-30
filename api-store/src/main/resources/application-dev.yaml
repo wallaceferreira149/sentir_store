@@ -1,41 +1,71 @@
 spring:
   datasource:
-    url: jdbc:h2:mem:sentirstore;MODE=PostgreSQL;DATABASE_TO_LOWER=TRUE;DEFAULT_NULL_ORDERING=HIGH;DB_CLOSE_DELAY=-1
-    username: sa
-    password:
+    # H2 persistido em arquivo local (mantém tabelas e dados após reiniciar a API; usa sintaxe compatível com PostgreSQL)
+    url: jdbc:h2:file:./.dados/h2/sentirstore;MODE=PostgreSQL;DATABASE_TO_LOWER=TRUE;DEFAULT_NULL_ORDERING=HIGH
+    username: sa # Usuário padrão do H2
+    password: # Senha vazia no H2 local
+
   h2:
     console:
-      enabled: true
-      path: /h2-console
+      enabled: true # Ativa a interface web do H2 no navegador (opções: true | false)
+      path: /h2-console # Caminho para acessar o console (ex: http://localhost:8080/h2-console)
+
+  sql:
+    init:
+      mode: always
+      data-locations: classpath:data-dev.sql
   jpa:
     hibernate:
-      format_sql: true
-    database-platform: org.hibernate.dialect.PostgreSQLDialect
-  # cria o arquivo com os SQL necessários, de acordo com as tabelas que existem
-
+      ddl-auto: update # Cria e atualiza tabelas automaticamente durante o MVP sem apagar dados (opções: none | validate | update | create | create-drop)
     properties:
-      jakarta:
-        persistence:
-          schema-generation:
-            scripts:
-              action: create
-              create-target: migration-gerada.sql
-            create-source: metadata
+      hibernate:
+        format_sql: true # Formata o SQL impresso no console para facilitar a leitura (opções: true | false)
+    defer-datasource-initialization: true # Garante que o Hibernate crie as tabelas antes do SQL rodar
+    # Bloco opcional: descomente quando quiser gerar um arquivo .sql inicial das suas entidades para montar o Flyway depois
+    # properties:
+    #   jakarta:
+    #     persistence:
+    #       schema-generation:
+    #         scripts:
+    #           action: create # Ação de geração (opções: none | create | drop-and-create | drop)
+    #           create-target: migration-gerada.sql # Nome/caminho do arquivo SQL gerado
+    #         create-source: metadata # Origem do schema (opções: metadata | script | metadata-then-script | script-then-metadata)
+
+  flyway:
+    enabled: false # Desativa o Flyway enquanto você constrói o MVP (opções: true | false)
+    # Quando for ativar o Flyway novamente no fim do MVP, mude enabled para true e ddl-auto para validate
+#    locations:
+#     - classpath:db/migration
+#     - classpath:db/seed
+
   output:
     ansi:
-      enabled: ALWAYS
-  flyway:
-    locations:
-      - classpath:db/migration
-      - classpath:db/seed
+      enabled: ALWAYS # Força cores ANSI no console (opções: ALWAYS | DETECT | NEVER)
+
+app:
+  jwt:
+    secret: ${APP_JWT_SECRET:dev-apenas-nao-use-em-producao-renata-store-2026} # Segredo padrão apenas para rodar localmente
+
+  armazenamento:
+    diretorio: ${APP_ARMAZENAMENTO_DIR:.dados/arquivos} # Pasta local relativa ao projeto para uploads em dev
+
+  admin:
+    email: ${APP_ADMIN_EMAIL:admin@renatastore.local} # E-mail padrão de admin para testes locais
+    senha: ${APP_ADMIN_PASSWORD:admin123456} # Senha padrão de admin para testes locais
+
+  cors:
+    origens: ${APP_CORS_ORIGENS:http://localhost:5173} # Libera o frontend Vite local por padrão
+
+  site:
+    url: ${APP_SITE_URL:http://localhost:5173} # URL do frontend local
 
 logging:
   pattern:
-    console: "%clr(%5p) %clr(%-40.40logger{39}){cyan} %clr(:){faint} %m%n%wEx"
+    console: "%clr(%5p) %clr(%-40.40logger{39}){cyan} %clr(:){faint} %m%n%wEx" # Formato colorido e legível no terminal de desenvolvimento
 
   level:
-    root: INFO
-    dev.arcanus.api_store: DEBUG
-    org.springframework: INFO
-    org.hibernate.SQL: DEBUG
-    org.hibernate.orm.jdbc.bind: TRACE
+    root: INFO # Nível padrão para bibliotecas externas
+    dev.arcanus.api_store: DEBUG # Mostra logs detalhados do seu código
+    org.springframework: INFO # Mantém logs úteis do framework sem poluir demais
+    org.hibernate.SQL: DEBUG # Imprime as queries SQL executadas pelo Hibernate
+    org.hibernate.orm.jdbc.bind: TRACE # Imprime os valores reais passados nos parâmetros (?, ?, ?) das queries SQL

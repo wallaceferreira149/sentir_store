@@ -12,7 +12,7 @@ import java.util.List;
 @Table(name = "purchase_orders")
 public class PurchaseOrder extends BaseEntity {
 
-    private final int FISCAL_INVOICE_MAX = 100;
+    private static final int FISCAL_INVOICE_MAX = 100;
 
 
     @ManyToOne(fetch = FetchType.LAZY, optional = false)

@@ -5,7 +5,6 @@ import dev.arcanus.api_store.modules.store.entities.CustomerOrder;
 import dev.arcanus.api_store.modules.store.entities.CustomerOrderItem;
 import dev.arcanus.api_store.modules.store.repositories.CustomerOrderRepository;
 import dev.arcanus.api_store.modules.store.specifications.CustomerOrderSpecification;
-import dev.arcanus.api_store.modules.store.value_objects.OrderItemStatus;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
@@ -15,10 +14,8 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.time.Instant;
-import java.util.Comparator;
 import java.util.List;
 import java.util.Map;
-import java.util.Objects;
 import java.util.stream.Collectors;
 
 @Service
@@ -33,10 +30,9 @@ public class CustomerOrderDataTableUseCase {
     @Transactional(readOnly = true)
     public CustomerOrderPageResponse execute(Long storeId, CustomerOrderQueryRequest query) {
         // TODO: storeid tem que vir do usuário autenticado e nao do frontend
-        var safeQuery = query != null ? query : new CustomerOrderQueryRequest();
 
-        Pageable pageable = buildPageable(safeQuery);
-        Specification<CustomerOrder> spec = buildSpecification(storeId, safeQuery);
+        Pageable pageable = buildPageable(query);
+        Specification<CustomerOrder> spec = buildSpecification(storeId, query);
 
         Page<CustomerOrder> page = repository.findAll(spec, pageable);
 
@@ -55,17 +51,18 @@ public class CustomerOrderDataTableUseCase {
 
     private Pageable buildPageable(CustomerOrderQueryRequest query) {
         int page = query.page() != null && query.page() >= 0 ? query.page() : 0;
-        int pageSize = query.pageSize() != null && query.pageSize() >= 1 && query.pageSize() <= 50
+        int pageSize = query.pageSize() != null && query.pageSize() >= 1 && query.pageSize() <= CustomerOrderQueryRequest.PAGE_SIZE_MAX
                 ? query.pageSize()
                 : CustomerOrderQueryRequest.DEFAULT_PAGE_SIZE;
 
-        Sort.Direction direction = Sort.Direction.fromString(query.sortDir());
-        String sortProperty = switch (query.sortBy()) {
+        Sort.Direction direction = Sort.Direction.fromString(query.sortDir()); // Converte o texto "asc" ou "desc" no enum de direção do Spring
+        String sortProperty = switch (query.sortBy()) {     // Traduz o nome recebido do frontend para a propriedade da entidade
             case "code" -> "code";
             case "customerName" -> "customer.name";
             default -> "orderAt";
         };
-        return PageRequest.of(page, pageSize, Sort.by(direction, sortProperty));
+        return PageRequest.of(page, pageSize, Sort.by(direction, sortProperty) // ordenação principal
+                .and(Sort.by(direction, "id"))); // DESEMPATE: ordena por id quando houver valores iguais
     }
 
     private Specification<CustomerOrder> buildSpecification(Long storeId, CustomerOrderQueryRequest query) {
@@ -97,15 +94,6 @@ public class CustomerOrderDataTableUseCase {
                         Collectors.collectingAndThen(Collectors.counting(), Long::intValue)
                 ));
 
-        Instant nextPromisedAt = orderItems.stream()
-                .filter(item -> !item.getStatus().isTerminal()
-                        && item.getStatus() != OrderItemStatus.DELIVERED
-                )
-                .map(CustomerOrderItem::getPromisedAt)
-                .filter(Objects::nonNull)
-                .min(Comparator.naturalOrder())
-                .orElse(null);
-
         List<CustomerOrderItemRowResponse> itemsRows = orderItems.stream()
                 .map(this::toItemRowResponse)
                 .toList();
@@ -113,6 +101,8 @@ public class CustomerOrderDataTableUseCase {
         return new CustomerOrderRowResponse(
                 order.getId(),
                 order.getCode(),
+                order.getManufacturer().getName(),
+                order.getCatalog().getName(),
                 customerSummary,
                 order.getChannel() != null ? order.getChannel().name() : null,
                 order.getOrderAt(),
@@ -120,7 +110,7 @@ public class CustomerOrderDataTableUseCase {
                 orderItems.size(),
                 order.totalQuantity(),
                 statusSummary,
-                nextPromisedAt,
+                order.nextPromisedAt(),
                 order.totalPrice().toCents(),
                 order.totalFreight().toCents(),
                 order.payableTotal().toCents(),

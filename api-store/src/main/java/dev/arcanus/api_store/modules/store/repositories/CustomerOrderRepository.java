@@ -15,7 +15,7 @@ import java.util.Optional;
 public interface CustomerOrderRepository extends JpaRepository<CustomerOrder, Long>, JpaSpecificationExecutor<CustomerOrder> {
 
     @Override
-    @EntityGraph(attributePaths = {"customer"})
+    @EntityGraph(attributePaths = {"customer", "catalog", "catalog.manufacturer"})
     Page<CustomerOrder> findAll(Specification<CustomerOrder> spec, Pageable pageable);
 
     Page<CustomerOrder> findByStoreId(Long storeId, Pageable pageable);

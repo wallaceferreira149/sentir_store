@@ -13,9 +13,9 @@ import java.util.Objects;
 @Table(name = "inbound_shipments")
 public class InboundShipment extends BaseEntity {
 
-    private final int CARRIER_MAX = 80;
-    private final int TRACKING_CODE_MAX = 60;
-    private final int NOTE_MAX = 60;
+    private static final int CARRIER_MAX = 80;
+    private static final int TRACKING_CODE_MAX = 60;
+    private static final int NOTE_MAX = 60;
 
     @OneToOne(cascade = CascadeType.ALL, optional = false)
     @JoinColumn(name = "purchase_order_id", nullable = false, unique = true)

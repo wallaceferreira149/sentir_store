@@ -7,6 +7,8 @@ import java.util.Map;
 public record CustomerOrderRowResponse(
         Long id,
         String code,
+        String manufacturerName,
+        String catalogName,
         CustomerSummaryResponse customer,
         String channel,
         Instant orderedAt,

@@ -12,6 +12,7 @@ import org.hibernate.annotations.CreationTimestamp;
 import java.math.BigDecimal;
 import java.time.Instant;
 import java.time.LocalDate;
+import java.util.Comparator;
 import java.util.Objects;
 
 import static dev.arcanus.api_store.modules.store.entities.ColorOption.COLOR_LABEL_MAX;
@@ -122,7 +123,6 @@ public class CustomerOrderItem extends BaseEntity {
             throw new BusinessStoreException("O catálogo não está aberto para pedidos");
         }
         Product product = catalogItem.getProduct();
-        product.requireOffers(colorOption, sizeOption);
 
         var item = new CustomerOrderItem();
         item.order = Objects.requireNonNull(order, "O pedido do cliente é obrigatório");
@@ -152,6 +152,10 @@ public class CustomerOrderItem extends BaseEntity {
         return getTotalPrice().subtract(unitCost.multiply(quantity));
     }
 
+    public boolean isOpen() {
+        return !status.isTerminal()
+                && status != OrderItemStatus.DELIVERED;
+    }
 
     // ---------- Mundanças permitidas enquanto a ordem estiver em rascunho ----------
 

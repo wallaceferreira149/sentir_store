@@ -76,18 +76,18 @@ public class CustomerOrderSpecification {
         return (root, query, cb) -> {
             Subquery<Long> sub = query.subquery(Long.class);
             Root<CustomerOrderItem> item = sub.from(CustomerOrderItem.class);
-            Join<CustomerOrderItem, Product> product = item.join("product");
+            Join<CustomerOrderItem, CatalogItem> catalogItem = item.join("catalogItem");
             sub.select(cb.literal(1L))
                     .where(
                             cb.equal(item.get("order"), root),
-                            cb.equal(product.get("catalog").get("id"), catalogId)
+                            cb.equal(catalogItem.get("catalog").get("id"), catalogId)
                     );
             return cb.exists(sub);
         };
     }
 
     // Filtra pedidos que tenham pelo menos 1 item de um fabricante específico
-    // Caminho: CustomerOrderItem -> product -> catalog -> manufacturer -> id
+    // Caminho: CustomerOrderItem -> catalogItem -> catalog -> manufacturer -> id
     public static Specification<CustomerOrder> hasItemFromManufacturer(Long manufacturerId) {
         if (manufacturerId == null) {
             return Specification.unrestricted();
@@ -96,8 +96,8 @@ public class CustomerOrderSpecification {
         return (root, query, cb) -> {
             Subquery<Long> sub = query.subquery(Long.class);
             Root<CustomerOrderItem> item = sub.from(CustomerOrderItem.class);
-            Join<CustomerOrderItem, Product> product = item.join("product");
-            Join<Product, Catalog> catalog = product.join("catalog");
+            Join<CustomerOrderItem, CatalogItem> catalogItem = item.join("catalogItem");
+            Join<CatalogItem, Catalog> catalog = catalogItem.join("catalog");
             sub.select(cb.literal(1L))
                     .where(
                             cb.equal(item.get("order"), root),

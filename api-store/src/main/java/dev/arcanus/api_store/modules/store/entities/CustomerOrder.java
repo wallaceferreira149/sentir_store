@@ -10,10 +10,7 @@ import org.hibernate.annotations.CreationTimestamp;
 
 import java.time.Instant;
 import java.time.LocalDate;
-import java.util.ArrayList;
-import java.util.Collections;
-import java.util.List;
-import java.util.Objects;
+import java.util.*;
 import java.util.function.Consumer;
 import java.util.function.Function;
 
@@ -33,6 +30,10 @@ public class CustomerOrder extends BaseEntity {
     @ManyToOne(fetch = FetchType.LAZY, optional = false)
     @JoinColumn(name = "store_id", nullable = false, updatable = false)
     private Store store;
+
+    @ManyToOne(fetch = FetchType.LAZY, optional = false)
+    @JoinColumn(name = "catalog_id", nullable = false, updatable = false)
+    private Catalog catalog;
 
     @ManyToOne(fetch = FetchType.LAZY, optional = false)
     @JoinColumn(name = "customer_id", nullable = false, updatable = false)
@@ -74,16 +75,20 @@ public class CustomerOrder extends BaseEntity {
     // ---------- criação ----------
 
     public static CustomerOrder open(
-            Store store, Customer customer,
-            CustomerOrderChannel channel, String notes, User createdBy, Instant now
+            Store store, Catalog catalog, Customer customer,
+            CustomerOrderChannel channel, String notes, User createdBy, Instant now, LocalDate today
     ) {
         Objects.requireNonNull(store, "A loja é obrigatória.");
         Objects.requireNonNull(customer, "O cliente é obrigatório");
         if (!customer.belongsTo(store)) {
             throw new BusinessStoreException("O cliente não pertence a essa loja");
         }
+        if (catalog == null || !catalog.belongsTo(store) || !catalog.isOpenFor(today)) {
+            throw new BusinessStoreException("Catálogo indisponível para pedidos");
+        }
         var order = new CustomerOrder();
         order.store = store;
+        order.catalog = catalog;
         order.customer = customer;
         order.code = CODE_PREFIX + String.format("%05d", store.nextOrderNumber());
         order.channel = channel;
@@ -103,10 +108,11 @@ public class CustomerOrder extends BaseEntity {
 
     public CustomerOrderItem addItem(
             CatalogItem catalogItem, int quantity, ColorOption colorOption, SizeOption sizeOption,
-            String notes, User createdBy
+            String notes, User createdBy, LocalDate today
     ) {
         Objects.requireNonNull(catalogItem, "O produto do catalogo é obrigatório");
         Product product = catalogItem.getProduct();
+
         if (!product.belongsTo(store)) {
             throw new BusinessStoreException("O produto não pertence a esta loja");
         }
@@ -115,6 +121,10 @@ public class CustomerOrder extends BaseEntity {
         }
         if (quantity < 1) {
             throw new BusinessStoreException("A quantidade de produtos deve ser maior que zero");
+        }
+
+        if (!catalogItem.getCatalog().equals(catalog)) {
+            throw new BusinessStoreException("O produto não pertence a este catalogo");
         }
 
         product.requireOffers(colorOption, sizeOption);
@@ -129,7 +139,7 @@ public class CustomerOrder extends BaseEntity {
             return item;
         }
 
-        var item = CustomerOrderItem.draft(this, catalogItem, quantity, colorOption, sizeOption, notes, createdBy, LocalDate.now());
+        var item = CustomerOrderItem.draft(this, catalogItem, quantity, colorOption, sizeOption, notes, createdBy, today);
         items.add(item);
         return item;
     }
@@ -273,7 +283,10 @@ public class CustomerOrder extends BaseEntity {
     }
 
     public Money totalProfit() {
-        return sum(activeItems(), CustomerOrderItem::profit);
+        var sold = activeItems().stream()
+                .filter(item -> item.getStatus() != OrderItemStatus.DRAFT && item.getStatus() != OrderItemStatus.RETURNED)
+                .toList();
+        return sum(sold, CustomerOrderItem::profit);
     }
 
     public int totalQuantity() {
@@ -317,6 +330,16 @@ public class CustomerOrder extends BaseEntity {
         return !active.isEmpty() && active.stream().allMatch(i -> i.getStatus() == OrderItemStatus.DELIVERED);
     }
 
+    public Instant nextPromisedAt() {
+        return items.stream()
+                .filter(CustomerOrderItem::isOpen)
+                .map(CustomerOrderItem::getPromisedAt)
+                .filter(Objects::nonNull)
+                .min(Comparator.naturalOrder())
+                .orElse(null);
+    }
+
+
     // ---------- métodos internos ----------
 
     public boolean belongsTo(Store store) {
@@ -352,6 +375,10 @@ public class CustomerOrder extends BaseEntity {
     public Store getStore() {
         return store;
     }
+
+    public Catalog getCatalog() {return catalog;}
+
+    public Manufacturer getManufacturer() { return catalog.getManufacturer(); }
 
     public Customer getCustomer() {
         return customer;

@@ -180,21 +180,21 @@ export const columns = columnHelper.columns([
 	// 		</div>
 	// 	),
 	// }),
-	columnHelper.accessor("freightPriceCents", {
-		header: ({ column }) => (
-			<SortableHeader
-				title="Frete"
-				align="right"
-				sorted={column.getIsSorted()}
-				onToggle={column.getToggleSortingHandler()}
-			/>
-		),
-		cell: (info) => (
-			<div className="text-right tabular-nums">
-				{formatCents(info.getValue())}
-			</div>
-		),
-	}),
+	// columnHelper.accessor("freightPriceCents", {
+	// 	header: ({ column }) => (
+	// 		<SortableHeader
+	// 			title="Frete"
+	// 			align="right"
+	// 			sorted={column.getIsSorted()}
+	// 			onToggle={column.getToggleSortingHandler()}
+	// 		/>
+	// 	),
+	// 	cell: (info) => (
+	// 		<div className="text-right tabular-nums">
+	// 			{formatCents(info.getValue())}
+	// 		</div>
+	// 	),
+	// }),
 
 	columnHelper.accessor("totalPriceCents", {
 		header: ({ column }) => (
@@ -211,33 +211,33 @@ export const columns = columnHelper.columns([
 			</div>
 		),
 	}),
-	columnHelper.accessor("outstandingBalanceCents", {
-		header: ({ column }) => (
-			<SortableHeader
-				title="Saldo"
-				align="right"
-				sorted={column.getIsSorted()}
-				onToggle={column.getToggleSortingHandler()}
-			/>
-		),
-		cell: (info) => {
-			const cents = info.getValue();
-			if (cents === 0)
-				return <div className="text-right text-muted-foreground">-</div>;
-			if (cents < 0) {
-				return (
-					<div className="text-right tabular-nums text-emerald-700">
-						Crédito {formatCents(-cents)}
-					</div>
-				);
-			}
-			return (
-				<div className="text-right font-medium tabular-nums text-destructive">
-					{formatCents(cents)}
-				</div>
-			);
-		},
-	}),
+	// columnHelper.accessor("outstandingBalanceCents", {
+	// 	header: ({ column }) => (
+	// 		<SortableHeader
+	// 			title="Saldo"
+	// 			align="right"
+	// 			sorted={column.getIsSorted()}
+	// 			onToggle={column.getToggleSortingHandler()}
+	// 		/>
+	// 	),
+	// 	cell: (info) => {
+	// 		const cents = info.getValue();
+	// 		if (cents === 0)
+	// 			return <div className="text-right text-muted-foreground">-</div>;
+	// 		if (cents < 0) {
+	// 			return (
+	// 				<div className="text-right tabular-nums text-emerald-700">
+	// 					Crédito {formatCents(-cents)}
+	// 				</div>
+	// 			);
+	// 		}
+	// 		return (
+	// 			<div className="text-right font-medium tabular-nums text-destructive">
+	// 				{formatCents(cents)}
+	// 			</div>
+	// 		);
+	// 	},
+	// }),
 	columnHelper.accessor("paymentStatus", {
 		header: "Pagamento",
 		enableSorting: false,
